@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <!-- MadoCast アイコン 案 3「窓枠の M」。assets/make-icon.ps1 が書き出す（手で直さない） -->
+  <rect x="8" y="8" width="240" height="240" rx="52" fill="#E6ECFA" stroke="#B4C4EE" stroke-width="4"/>
+  <rect x="50" y="50" width="156" height="156" rx="22" fill="none" stroke="#2F5BD3" stroke-width="16"/>
+  <polygon points="84,172 84,84 110,84 128,118 146,84 172,84 172,172 150,172 150,124 134,152 122,152 106,124 106,172" fill="#2F5BD3"/>
+</svg>

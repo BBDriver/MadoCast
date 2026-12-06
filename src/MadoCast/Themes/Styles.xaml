@@ -30,6 +30,7 @@
 
     <!-- 画面（S-01〜S-03 とダイアログ）に付ける。Window の派生クラスには暗黙のスタイルが効かないため名前で付ける -->
     <Style x:Key="MadoWindowStyle" TargetType="Window">
+        <Setter Property="Icon" Value="pack://application:,,,/MadoCast;component/Resources/MadoCast.ico" />
         <Setter Property="Background" Value="{DynamicResource WindowBackgroundBrush}" />
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
         <Setter Property="FontFamily" Value="{StaticResource UiFont}" />

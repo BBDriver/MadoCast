@@ -8,6 +8,8 @@
     <RootNamespace>MadoCast</RootNamespace>
     <AssemblyName>MadoCast</AssemblyName>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <!-- アイコンの原図と .ico は assets/（make-icon.ps1 で作る） -->
+    <ApplicationIcon>..\..\assets\MadoCast.ico</ApplicationIcon>
     <Version>1.0.0</Version>
     <Product>MadoCast</Product>
     <Copyright>Copyright (C) 2026 Mr.BBD. GPL-3.0.</Copyright>
@@ -24,6 +26,10 @@
   <ItemGroup>
     <!-- .NET Framework 同梱のアセンブリ（Network List Manager を COM の遅延バインディングで呼ぶため） -->
     <Reference Include="Microsoft.CSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="..\..\assets\MadoCast.ico" Link="Resources\MadoCast.ico" />
   </ItemGroup>
 
   <ItemGroup>

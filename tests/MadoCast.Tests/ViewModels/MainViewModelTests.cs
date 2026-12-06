@@ -227,6 +227,7 @@ namespace MadoCast.Tests.ViewModels
 
             Assert.IsFalse(_vm.IsPinLarge);
             Assert.AreEqual("なし", _vm.PinText);
+            Assert.AreEqual("PIN", _vm.PinLabel);
         }
 
         [TestMethod]
@@ -242,6 +243,7 @@ namespace MadoCast.Tests.ViewModels
             _r.Listen();
             Assert.IsTrue(_vm.IsPinLarge);
             Assert.AreEqual("1234", _vm.PinText);
+            Assert.AreEqual("PIN（iPhone に入力）", _vm.PinLabel, "画面図どおり入力先を添える");
 
             _r.Connect();
             Assert.IsFalse(_vm.IsPinLarge, "接続したら大きく出さない");

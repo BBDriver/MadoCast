@@ -78,66 +78,89 @@
             </Button>
         </Grid>
 
-        <!-- 4 受信名・5 PIN -->
-        <Border Grid.Row="3" Margin="0,16,0,0" Style="{StaticResource CardStyle}">
-            <Grid>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="64" />
-                    <ColumnDefinition Width="*" />
-                </Grid.ColumnDefinitions>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <TextBlock Text="受信名" Style="{StaticResource CaptionTextStyle}" VerticalAlignment="Center" />
-                <TextBlock Grid.Column="1" Text="{Binding ReceiverName}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
-                <TextBlock Grid.Row="1" Text="PIN" Style="{StaticResource CaptionTextStyle}" VerticalAlignment="Center" Margin="0,8,0,0" />
-                <TextBlock Grid.Row="1" Grid.Column="1" Margin="0,8,0,0" VerticalAlignment="Center" Text="{Binding PinText}">
-                    <TextBlock.Style>
-                        <Style TargetType="TextBlock">
-                            <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
-                            <Style.Triggers>
-                                <!-- 有効なときは受信待ちの間だけ 48pt の等幅数字 -->
-                                <DataTrigger Binding="{Binding IsPinLarge}" Value="True">
-                                    <Setter Property="FontSize" Value="48pt" />
-                                    <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
-                                    <Setter Property="FontWeight" Value="SemiBold" />
-                                    <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
-                                    <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
-                                    <Setter Property="Margin" Value="0,0,0,-8" />
-                                </DataTrigger>
-                            </Style.Triggers>
-                        </Style>
-                    </TextBlock.Style>
-                </TextBlock>
-            </Grid>
-        </Border>
+        <!-- 4 受信名・5 PIN（区切り線のある 2 行。値は右寄せ） -->
+        <StackPanel Grid.Row="3" Margin="0,16,0,0">
+            <Border BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1" Padding="0,8">
+                <Grid>
+                    <TextBlock Text="受信名" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding ReceiverName}" FontWeight="SemiBold" HorizontalAlignment="Right" Margin="72,0,0,0"
+                               TextTrimming="CharacterEllipsis" />
+                </Grid>
+            </Border>
+            <Border BorderBrush="{DynamicResource SurfaceBorderBrush}" BorderThickness="0,0,0,1" Padding="0,8" MinHeight="40">
+                <Grid>
+                    <TextBlock Text="{Binding PinLabel}" Foreground="{DynamicResource SecondaryTextBrush}" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding PinText}" HorizontalAlignment="Right" VerticalAlignment="Center">
+                        <TextBlock.Style>
+                            <Style TargetType="TextBlock">
+                                <Setter Property="Foreground" Value="{DynamicResource SecondaryTextBrush}" />
+                                <Style.Triggers>
+                                    <!-- 有効なときは受信待ちの間だけ 48pt の等幅数字 -->
+                                    <DataTrigger Binding="{Binding IsPinLarge}" Value="True">
+                                        <Setter Property="FontSize" Value="48pt" />
+                                        <Setter Property="FontFamily" Value="{StaticResource DisplayFont}" />
+                                        <Setter Property="FontWeight" Value="SemiBold" />
+                                        <Setter Property="Typography.NumeralAlignment" Value="Tabular" />
+                                        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                                        <Setter Property="Margin" Value="0,-8,0,-10" />
+                                    </DataTrigger>
+                                </Style.Triggers>
+                            </Style>
+                        </TextBlock.Style>
+                    </TextBlock>
+                </Grid>
+            </Border>
+        </StackPanel>
 
-        <!-- 6 録画する・接続診断・設定 -->
-        <Grid Grid.Row="4" Margin="0,16,0,0">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-            </Grid.ColumnDefinitions>
-            <CheckBox Content="録画する" Style="{StaticResource ToggleSwitchStyle}" VerticalAlignment="Center"
-                      IsChecked="{Binding RecordEnabled}" IsEnabled="{Binding CanToggleRecording}"
-                      ToolTip="オンのまま接続すると、切断まで丸ごと録画します" />
-            <Button Grid.Column="1" Style="{StaticResource SubtleButtonStyle}" Command="{Binding OpenDiagnosticsCommand}"
-                    ToolTip="接続診断" AutomationProperties.Name="接続診断">
+        <!-- 6 録画する・接続診断・設定（同じ幅のボタン 3 つ） -->
+        <UniformGrid Grid.Row="4" Margin="0,16,0,0" Columns="3">
+            <ToggleButton Margin="0,0,4,0" IsChecked="{Binding RecordEnabled}" IsEnabled="{Binding CanToggleRecording}"
+                          ToolTip="オンのまま接続すると、切断まで丸ごと録画します" AutomationProperties.Name="録画する">
+                <ToggleButton.Style>
+                    <Style TargetType="ToggleButton">
+                        <Setter Property="FocusVisualStyle" Value="{StaticResource FocusVisual}" />
+                        <Setter Property="Foreground" Value="{DynamicResource TextBrush}" />
+                        <Setter Property="Cursor" Value="Hand" />
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="ToggleButton">
+                                    <Border x:Name="Bd" MinHeight="32" Padding="8,6" CornerRadius="{StaticResource ControlCornerRadius}"
+                                            Background="{DynamicResource ControlBrush}" BorderBrush="{DynamicResource ControlBorderBrush}"
+                                            BorderThickness="1" SnapsToDevicePixels="True">
+                                        <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+                                            <TextBlock x:Name="Mark" Text="○" Margin="0,0,6,0" VerticalAlignment="Center" />
+                                            <TextBlock Text="録画する" VerticalAlignment="Center" />
+                                        </StackPanel>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsMouseOver" Value="True">
+                                            <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ControlHoverBrush}" />
+                                        </Trigger>
+                                        <!-- オン: 印を赤の ● にし、枠をアクセント色にする（色だけに頼らず印の形も変える） -->
+                                        <Trigger Property="IsChecked" Value="True">
+                                            <Setter TargetName="Mark" Property="Text" Value="●" />
+                                            <Setter TargetName="Mark" Property="Foreground" Value="{DynamicResource StateRecordingBrush}" />
+                                            <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}" />
+                                        </Trigger>
+                                        <Trigger Property="IsEnabled" Value="False">
+                                            <Setter Property="Foreground" Value="{DynamicResource DisabledTextBrush}" />
+                                            <Setter Property="Cursor" Value="Arrow" />
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+                </ToggleButton.Style>
+            </ToggleButton>
+            <Button Content="接続診断" MinWidth="0" Padding="8,6" Margin="4,0" Command="{Binding OpenDiagnosticsCommand}" />
+            <Button MinWidth="0" Padding="8,6" Margin="4,0,0,0" Command="{Binding OpenSettingsCommand}" AutomationProperties.Name="設定">
                 <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE9D9;" FontFamily="{StaticResource IconFont}" FontSize="16" VerticalAlignment="Center" />
-                    <TextBlock Text="診断" Margin="6,0,0,0" VerticalAlignment="Center" />
-                </StackPanel>
-            </Button>
-            <Button Grid.Column="2" Style="{StaticResource SubtleButtonStyle}" Command="{Binding OpenSettingsCommand}"
-                    ToolTip="設定" AutomationProperties.Name="設定" Margin="4,0,0,0">
-                <StackPanel Orientation="Horizontal">
-                    <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="16" VerticalAlignment="Center" />
+                    <TextBlock Text="&#xE713;" FontFamily="{StaticResource IconFont}" FontSize="14" VerticalAlignment="Center" />
                     <TextBlock Text="設定" Margin="6,0,0,0" VerticalAlignment="Center" />
                 </StackPanel>
             </Button>
-        </Grid>
+        </UniformGrid>
 
         <!-- お知らせ（M-I。5 秒で消える） -->
         <Border Grid.Row="6" Margin="0,8,0,8" Padding="12,8" CornerRadius="4" Background="{DynamicResource ToastBrush}"

@@ -8,3 +8,6 @@ dist/
 TestResults/
 *.user
 .vs/
+
+# アイコンの確認用の見本（assets/make-icon.ps1 が書き出す）
+assets/preview/

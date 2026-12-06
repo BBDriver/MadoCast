@@ -198,6 +198,12 @@ namespace MadoCast.ViewModels
             get { return State == ReceiverState.Listening && _controller.DisplayPin != null; }
         }
 
+        /// <summary>PIN の見出し。大きく出している間は入力先を添える（画面図どおり）。</summary>
+        public string PinLabel
+        {
+            get { return IsPinLarge ? "PIN（iPhone に入力）" : "PIN"; }
+        }
+
         public string PinText
         {
             get
@@ -296,7 +302,7 @@ namespace MadoCast.ViewModels
             {
                 _activeReceiverName = _settings().ReceiverName;
             }
-            OnPropertiesChanged(nameof(ReceiverName), nameof(PinText), nameof(IsPinLarge), nameof(GuideText));
+            OnPropertiesChanged(nameof(ReceiverName), nameof(PinText), nameof(PinLabel), nameof(IsPinLarge), nameof(GuideText));
         }
 
         /// <summary>
@@ -411,7 +417,7 @@ namespace MadoCast.ViewModels
                 nameof(State), nameof(BadgeKind), nameof(BadgeText), nameof(ElapsedText),
                 nameof(GuideText), nameof(IsShowingError),
                 nameof(StartStopText), nameof(IsStartAction), nameof(CanStartStop),
-                nameof(IsPinLarge), nameof(PinText),
+                nameof(IsPinLarge), nameof(PinLabel), nameof(PinText),
                 nameof(RecordEnabled), nameof(CanToggleRecording));
             _startStop.RaiseCanExecuteChanged();
         }
