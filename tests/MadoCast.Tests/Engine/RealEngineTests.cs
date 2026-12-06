@@ -58,6 +58,19 @@ namespace MadoCast.Tests.Engine
                     await Task.WhenAny(listening.Task, exited.Task, Task.Delay(90000));
                     Assert.IsTrue(listening.Task.IsCompleted, "待ち受けまで進まなかった");
 
+                    // 出力の文言ではなく TCP 接続表から待ち受けを判定できること（内部設計 4 章）
+                    var tracker = new ConnectionTracker(p.ProcessId);
+                    var tables = new IpHelperTables();
+                    var until = DateTime.UtcNow.AddSeconds(5);
+                    while (!tracker.IsListening && DateTime.UtcNow < until)
+                    {
+                        tracker.Update(tables.GetTcpEntries(), DateTime.UtcNow);
+                        await Task.Delay(200);
+                    }
+                    Assert.IsTrue(tracker.IsListening, "接続表から待ち受けを判定できなかった");
+                    Assert.AreEqual(0, PortChecker.FindConflicts(tables.GetTcpEntries(), tables.GetUdpEntries(), p.ProcessId).Count,
+                        "自分の uxplay.exe はポートの衝突に数えない");
+
                     var result = await p.StopAsync(EngineProcess.DefaultStopTimeout);
                     var e2 = await exited.Task;
 
