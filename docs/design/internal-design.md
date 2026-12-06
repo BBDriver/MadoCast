@@ -294,6 +294,8 @@ GitHub Actions の Windows 環境で UxPlay と MadoCast.exe をビルドし、�
 
 自分の PC の試作版は削除済みのため、GitHub Actions で全プラグイン入りの engine を一度作って自分の PC に置き、同じ手順で測る。
 
+実測では System32 から読まれた DLL を一覧に入れないため、Windows 標準ではなく GPU ドライバーなどが System32 に入れる DLL は手で足す。2026-12-07 に `vulkan-1.dll`（`libplacebo` が使う Vulkan のローダー、MSYS2 の vulkan-loader）を足した。測った PC では GPU ドライバーの物が使われていたが、Vulkan ランタイムの無い PC では libav の読み込みが失敗するため同梱する。手順 5 の漏れ検査がこの種の DLL を見つける。
+
 ### 容量の見積もり
 
 2026-12-07 の実測（UxPlay `dcbeb07`、MSYS2 UCRT64）。合計は目標 200MB 以内に収まった。

@@ -133,6 +133,7 @@ bin/libzvbi-0.dll
 bin/swresample-7.dll
 bin/swscale-10.dll
 bin/uxplay.exe
+bin/vulkan-1.dll
 bin/xvidcore.dll
 bin/zlib1.dll
 lib/gstreamer-1.0/libgstapp.dll
