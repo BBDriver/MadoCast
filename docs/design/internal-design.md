@@ -99,7 +99,7 @@ MadoCast は uxplay.exe を「コンソールを出さない子プロセス」�
 
 - 作業フォルダは `%LOCALAPPDATA%\MadoCast\engine-home`。環境変数 `HOME` もここに向け、UxPlay が作る `.uxplay.register` などを利用者のホームに散らかさない（アンインストールで消える）
 - GStreamer の探索先を同梱物に固定する: `GST_PLUGIN_SYSTEM_PATH_1_0` と `GST_PLUGIN_PATH_1_0` に `engine\lib\gstreamer-1.0`、`GST_PLUGIN_SCANNER` に `engine\libexec\gstreamer-1.0\gst-plugin-scanner.exe`、`GST_REGISTRY_1_0` に `%LOCALAPPDATA%\MadoCast\gst-registry.bin`
-- `PATH` の先頭に `engine\bin` を入れ、他のアプリが入れた同名 DLL を拾わないようにする
+- `PATH` は `engine\bin`・`System32`・`Windows` の 3 つだけにし、他のアプリが入れた同名 DLL を拾わないようにする（2026-12-07 変更: 「先頭に入れる」から、製造前の検証で動いた構成に合わせた）
 - `CreateNoWindow = true`、標準出力と標準エラーをリダイレクト
 
 ### 状態の判定
@@ -128,7 +128,7 @@ MadoCast は uxplay.exe を「コンソールを出さない子プロセス」�
 
 ### 止め方
 
-1. `AttachConsole(PID)` → 自分への Ctrl+C を無視する設定 → `GenerateConsoleCtrlEvent(CTRL_C_EVENT)` → `FreeConsole` の順で Ctrl+C を送る
+1. `AttachConsole(PID)` → 自分への Ctrl+C を無視する設定 → `GenerateConsoleCtrlEvent(CTRL_C_EVENT)` → `FreeConsole` の順で Ctrl+C を送る。無視の設定は子プロセスに引き継がれるため、相手が終わる（または時間切れ）まで待ってから必ず元に戻す（戻さないと、次に起動した uxplay.exe が Ctrl+C で止まらない）
 2. 5 秒待って終わらなければ `Process.Kill` で強制終了し、ログに「強制終了」と残す
 3. 強制終了した場合、録画の mp4 は壊れている可能性があるため M-E05 を出す
 

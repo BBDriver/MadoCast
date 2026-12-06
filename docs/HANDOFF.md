@@ -106,8 +106,10 @@
 
 ### 2-2. 受信の制御（内部設計 4・5 章）
 
-- [ ] `EngineArguments`（設定 → 引数。単体テストで 9 項目の組み合わせを網羅）
-- [ ] `EngineProcess`（起動・環境変数・出力の読み取り・Ctrl+C での停止・5 秒で強制終了）
+- [x] `EngineArguments`（設定 → 引数。単体テストで 9 項目の組み合わせを網羅）
+  - 2026-12-07。`AppSettings`（9 項目のモデル）と `CommandLine`（Windows のコマンドラインにくくる）も作成。UxPlay の受け取り方に合わせ、外部設計 6 章の C-01（先頭ハイフン不可）と C-03（0001〜9999）を直した（ユーザー了承済み）
+- [x] `EngineProcess`（起動・環境変数・出力の読み取り・Ctrl+C での停止・5 秒で強制終了）
+  - 2026-12-07。`EnginePaths`（パスと環境変数）、`IEngineProcess`（ReceiverController のテストで差し替える口）も作成。ping・PowerShell を使った結合テストと、本物の uxplay.exe で待ち受け → Ctrl+C で終了コード 0 を確認（`MADOCAST_ENGINE_DIR` を指定したときだけ動く。CI では集めた engine で流す）
 - [ ] `ConnectionMonitor`（`GetExtendedTcpTable` で待ち受け・接続・切断）
 - [ ] `ReceiverController`（5 章の遷移表の全行を単体テスト。OS 部分はインターフェースで差し替え）
 - [ ] `RecordingManager`（作業フォルダの `rec.*.mp4` → `MadoCast_年月日_時分秒.mp4` に付け替えて保存先へ）

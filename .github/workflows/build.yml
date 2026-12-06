@@ -75,8 +75,11 @@ jobs:
         with:
           dotnet-version: 8.0.x
 
+      # MADOCAST_ENGINE_DIR: 集めた engine で本物の uxplay.exe を起動・停止するテスト（同梱物の欠けも検出する）
       - name: Unit tests
         shell: pwsh
+        env:
+          MADOCAST_ENGINE_DIR: ${{ github.workspace }}/dist/MadoCast/engine
         run: dotnet test MadoCast.sln -c Release --nologo --logger "trx;LogFileName=unit-tests.trx" --results-directory TestResults
 
       - name: Build MadoCast.exe
