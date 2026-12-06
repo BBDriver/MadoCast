@@ -1,0 +1,34 @@
+<!-- ライト の配色（外部設計 3 章）。キーは Light.xaml と Dark.xaml でそろえ、画面からは DynamicResource で使う -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <SolidColorBrush x:Key="WindowBackgroundBrush" Color="#F3F3F3" />
+    <SolidColorBrush x:Key="SurfaceBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="SurfaceBorderBrush" Color="#E5E5E5" />
+    <SolidColorBrush x:Key="TextBrush" Color="#1A1A1A" />
+    <SolidColorBrush x:Key="SecondaryTextBrush" Color="#5D5D5D" />
+    <SolidColorBrush x:Key="DisabledTextBrush" Color="#A0A0A0" />
+
+    <!-- 標準のボタン・入力欄 -->
+    <SolidColorBrush x:Key="ControlBrush" Color="#FBFBFB" />
+    <SolidColorBrush x:Key="ControlHoverBrush" Color="#F5F5F5" />
+    <SolidColorBrush x:Key="ControlPressedBrush" Color="#EBEBEB" />
+    <SolidColorBrush x:Key="ControlBorderBrush" Color="#D1D1D1" />
+
+    <!-- アクセント 藍 #2F5BD3。塗りは両テーマ同じ、文字に使う色は暗い背景で読めるよう明るくする -->
+    <SolidColorBrush x:Key="AccentBrush" Color="#2F5BD3" />
+    <SolidColorBrush x:Key="AccentHoverBrush" Color="#2A51BD" />
+    <SolidColorBrush x:Key="AccentPressedBrush" Color="#2447A6" />
+    <SolidColorBrush x:Key="OnAccentBrush" Color="#FFFFFF" />
+    <SolidColorBrush x:Key="AccentTextBrush" Color="#2F5BD3" />
+
+    <!-- 状態の色: 待機中=グレー、受信可能=アクセント、接続中=緑、録画中=赤、エラー=オレンジ -->
+    <SolidColorBrush x:Key="StateIdleBrush" Color="#6E6E6E" />
+    <SolidColorBrush x:Key="StateListeningBrush" Color="#2F5BD3" />
+    <SolidColorBrush x:Key="StateConnectedBrush" Color="#0F7B0F" />
+    <SolidColorBrush x:Key="StateRecordingBrush" Color="#C42B1C" />
+    <SolidColorBrush x:Key="StateErrorBrush" Color="#B04A00" />
+
+    <!-- 入力チェックの理由（赤字） -->
+    <SolidColorBrush x:Key="ValidationTextBrush" Color="#C42B1C" />
+    <SolidColorBrush x:Key="ToastBrush" Color="#E8ECF8" />
+</ResourceDictionary>

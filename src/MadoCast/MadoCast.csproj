@@ -22,6 +22,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- .NET Framework 同梱のアセンブリ（Network List Manager を COM の遅延バインディングで呼ぶため） -->
+    <Reference Include="Microsoft.CSharp" />
+  </ItemGroup>
+
+  <ItemGroup>
     <InternalsVisibleTo Include="MadoCast.Tests" />
   </ItemGroup>
 

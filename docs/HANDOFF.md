@@ -115,7 +115,7 @@
 - [x] `ReceiverController`（5 章の遷移表の全行を単体テスト。OS 部分はインターフェースで差し替え）
   - 2026-12-07。遷移表 9 行と「自動」の切替え、表にない組み合わせの無視を 60 件ほどで確認（わざと壊すとテストが落ちることも確認）。部品の口は `ReceiverPorts.cs`
   - 製造時に変えた設計: 「毎回ランダム」の PIN は MadoCast が決めて `-pin nnnn` で渡す（受信待ちの間に表示するため）。内部設計 5 章に表の補足を追記。外部設計 S-04 の × の動きを検証結果で確定
-  - **アプリ側の実装がまだ**: `INetworkStatus`（Network List Manager）、`IGraphicsSupport`（D3D12CreateDevice）、`IUserPrompts`（M-W01〜03 のダイアログ）、`IUiScheduler`（Dispatcher）。2-3 の画面と一緒に作る
+  - アプリ側の実装（2-3 で作成済み）: `INetworkStatus`（Network List Manager）、`IGraphicsSupport`（D3D12CreateDevice）、`IUserPrompts`（M-W01〜03 のダイアログ）、`IUiScheduler`（Dispatcher）。2-3 の画面と一緒に作る
 - [x] `RecordingManager`（作業フォルダの `rec.*.mp4` → `MadoCast_年月日_時分秒.mp4` に付け替えて保存先へ）
   - 2026-12-07。同じ秒の名前の重複、書き込み中のファイル、保存先に書けないとき、前回の残りの救出を内部設計 12 章に追記した
 - [x] 出力の分類（`engine/messages.json`）
@@ -123,11 +123,19 @@
 
 ### 2-3. 画面（外部設計 3・5 章）
 
-- [ ] テーマ（ライト/ダーク追従、アクセント #2F5BD3、角丸 4px、余白 8px 刻み、フォント）
-- [ ] S-01 メイン画面（360×480、状態ごとの表示、「録画する」スイッチ、PIN 表示）
+- [x] テーマ（ライト/ダーク追従、アクセント #2F5BD3、角丸 4px、余白 8px 刻み、フォント）
+  - 2026-12-07。`Themes/Light.xaml`・`Dark.xaml`・`Styles.xaml` と `Views/Theme.cs`（レジストリと `UserPreferenceChanged`、タイトルバーは DWM）。ダークでの表示は実機で確認。ライトは未確認
+- [x] S-01 メイン画面（360×480、状態ごとの表示、「録画する」スイッチ、PIN 表示）
+  - 2026-12-07。`MainViewModel` は ReceiverController の表示に直すだけ。状態ごとの表、PIN、録画の経過時間、お知らせ 5 秒、受信を続けたままの M-E05 を単体テスト（ReceiverRig の偽物で本物の ReceiverController を動かす）。わざと壊すとテストが落ちることも確認
+  - 実機（検証用 engine）で 停止中 → 準備中（初回約 15 秒）→ 受信待ち →「録画する」で `-mp4 rec` 付きに起動し直し → 停止 → × で uxplay.exe も終わる、engine が無いと M-E01 と「診断する」、を確認
+  - 2-2 で残したアプリ側の口を作った: `NetworkProbe`（D-01・D-02 と同じ判定。Network List Manager は COM の遅延バインディング）、`GraphicsSupport`（D3D12CreateDevice）、`DialogPrompts` + `MessageDialog`（M-W01〜03）、`DispatcherScheduler`
+  - **画面図（原本の Claude Docs）との見比べがまだ**: 図を読めないため項目表から配置した。ユーザーに見てもらう
+  - 決めた細部（外部設計に無い表示）: PIN が有効で受信待ち以外のときは小さく「受信待ちの間に表示します」、録画の経過時間はバッジに「録画中 00:12:34」、案内文の受信名は開始時の名前
+  - 2-4 に回したもの: 前回の位置の記憶（SettingsStore）、ログ（今は Trace に出すだけ）
 - [ ] S-02 設定画面（9 項目、入力チェック、M-W05）
 - [ ] S-03 接続診断画面（D-01〜D-08、結果のコピー）
 - [ ] メッセージ 14 件（外部設計 8 章の文言どおり）
+  - 2026-12-07。文言は `Resources/MessageTexts.cs` に 14 件そろえた（単体テストで件数を確認）。M-E06・M-W04・M-W05・M-I03 の表示は S-02・2-4 と一緒に
 - [ ] アイコン（案 3「窓枠の M」。原本の図をユーザーに確認してから SVG と .ico を作る）
 
 ### 2-4. 周辺
