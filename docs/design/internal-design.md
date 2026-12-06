@@ -296,6 +296,8 @@ GitHub Actions の Windows 環境で UxPlay と MadoCast.exe をビルドし、�
 
 実測では System32 から読まれた DLL を一覧に入れないため、Windows 標準ではなく GPU ドライバーなどが System32 に入れる DLL は手で足す。2026-12-07 に `vulkan-1.dll`（`libplacebo` が使う Vulkan のローダー、MSYS2 の vulkan-loader）を足した。測った PC では GPU ドライバーの物が使われていたが、Vulkan ランタイムの無い PC では libav の読み込みが失敗するため同梱する。手順 5 の漏れ検査がこの種の DLL を見つける。
 
+もう 1 つ、読み込まれないのに必要なものがある。uxplay.exe は起動時に GStreamer のプラグイン一覧で `app`・`libav`・`playback`・`autodetect`・`videoparsersbad` の 5 つが「有るか」を確かめ、1 つでも無ければ止まる（`audio_renderer.c` の `check_plugins`）。`autodetect` は実際には読み込まれないため実測に出ず、2026-12-07 に `libgstautodetect.dll` を手で足した。build.yml の単体テストで、集めた engine の uxplay.exe が待ち受けまで進むことを確かめて、この種の欠けを見つける（`RealEngineTests`）。
+
 ### 容量の見積もり
 
 2026-12-07 の実測（UxPlay `dcbeb07`、MSYS2 UCRT64）。合計は目標 200MB 以内に収まった。

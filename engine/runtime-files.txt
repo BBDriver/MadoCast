@@ -140,6 +140,7 @@ lib/gstreamer-1.0/libgstapp.dll
 lib/gstreamer-1.0/libgstaudioconvert.dll
 lib/gstreamer-1.0/libgstaudioparsers.dll
 lib/gstreamer-1.0/libgstaudioresample.dll
+lib/gstreamer-1.0/libgstautodetect.dll
 lib/gstreamer-1.0/libgstcoreelements.dll
 lib/gstreamer-1.0/libgstd3d11.dll
 lib/gstreamer-1.0/libgstd3d12.dll
