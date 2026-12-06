@@ -3,7 +3,7 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Style="{StaticResource MadoWindowStyle}"
         Title="MadoCast"
-        Width="400" SizeToContent="Height"
+        MinWidth="360" SizeToContent="WidthAndHeight"
         ResizeMode="NoResize" ShowInTaskbar="False"
         WindowStartupLocation="CenterOwner">
     <!-- 警告・確認（外部設計 8 章 M-W01〜M-W05）。ボタン名は「OK」ではなく動作で書く -->
@@ -12,7 +12,7 @@
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
         </Grid.RowDefinitions>
-        <TextBlock x:Name="MessageText" Margin="24,24,24,24" TextWrapping="Wrap" LineHeight="22" />
+        <TextBlock x:Name="MessageText" Margin="24,24,24,24" MaxWidth="400" HorizontalAlignment="Left" TextWrapping="Wrap" LineHeight="22" />
         <Border Grid.Row="1" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource SurfaceBorderBrush}"
                 BorderThickness="0,1,0,0" Padding="24,16">
             <ItemsControl x:Name="ButtonsPanel" HorizontalAlignment="Right">

@@ -56,8 +56,36 @@ namespace MadoCast
 
             var viewModel = new MainViewModel(controller, () => _settings, scheduler, () => DateTime.Now, VersionText(), t => log("UI", t));
             var window = new MainWindow(viewModel, t => log("UI", t));
+            viewModel.SettingsRequested += (s, a) => OpenSettings(window, viewModel, paths, log);
             MainWindow = window;
             window.Show();
+        }
+
+        /// <summary>S-02 をモーダルで開く。受信は止めない（外部設計 4 章）。</summary>
+        private void OpenSettings(Window owner, MainViewModel main, EnginePaths paths, Action<string, string> log)
+        {
+            var vm = new SettingsViewModel(_settings, SettingsRules.CanWriteFolder);
+            vm.LogFolderRequested += (s, a) => OpenFolder(paths.LogDirectory, log);
+            new SettingsWindow(vm) { Owner = owner }.ShowDialog();
+            if (vm.Result == null) return;
+
+            // TODO(2-4): SettingsStore で settings.json に書く
+            _settings = vm.Result;
+            log("Settings", "設定を保存した");
+            main.OnSettingsSaved();
+        }
+
+        private static void OpenFolder(string folder, Action<string, string> log)
+        {
+            try
+            {
+                System.IO.Directory.CreateDirectory(folder);
+                Process.Start("explorer.exe", "\"" + folder + "\"");
+            }
+            catch (Exception ex)
+            {
+                log("UI", "フォルダを開けなかった: " + ex.Message);
+            }
         }
 
         protected override void OnExit(ExitEventArgs e)

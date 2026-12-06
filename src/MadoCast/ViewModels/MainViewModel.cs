@@ -299,6 +299,18 @@ namespace MadoCast.ViewModels
             OnPropertiesChanged(nameof(ReceiverName), nameof(PinText), nameof(IsPinLarge), nameof(GuideText));
         }
 
+        /// <summary>
+        /// 設定画面で保存したあとに呼ぶ。受信を止めずに保存したときは、次の開始から反映されることを知らせる（M-I03）。
+        /// </summary>
+        public void OnSettingsSaved()
+        {
+            RefreshSettings();
+            if (State != ReceiverState.Stopped && State != ReceiverState.Error)
+            {
+                ShowToast(MessageTexts.I03AppliesNextStart);
+            }
+        }
+
         /// <summary>メイン画面の「×」。録画中なら M-W03。閉じてよければ true。</summary>
         public Task<bool> CloseAsync()
         {

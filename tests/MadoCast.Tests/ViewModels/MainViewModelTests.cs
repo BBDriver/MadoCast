@@ -366,6 +366,28 @@ namespace MadoCast.Tests.ViewModels
             StringAssert.Contains(_vm.GuideText, "「Before」", "案内文は uxplay.exe に渡した名前（次の開始から反映）");
         }
 
+        [TestMethod]
+        public void SettingsSaved_WhileReceiving_ShowsI03()
+        {
+            Press();
+            _r.Listen();
+
+            _vm.OnSettingsSaved();
+
+            Assert.AreEqual(MessageTexts.I03AppliesNextStart, _vm.ToastText);
+        }
+
+        [TestMethod]
+        public void SettingsSaved_WhileStopped_NoToastAndNameUpdated()
+        {
+            _r.Settings = new AppSettings { ReceiverName = "Living PC" };
+
+            _vm.OnSettingsSaved();
+
+            Assert.IsFalse(_vm.IsToastVisible);
+            Assert.AreEqual("Living PC", _vm.ReceiverName);
+        }
+
         // ------------------------------------------------ ×
 
         [TestMethod]
