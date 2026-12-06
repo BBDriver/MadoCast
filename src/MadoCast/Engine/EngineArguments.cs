@@ -25,7 +25,12 @@ namespace MadoCast.Engine
         /// <param name="sink">実際に使う出力方式。Auto は呼び出し側で D3D12 か D3D11 に決めてから渡す。</param>
         /// <param name="record">「録画する」がオンか。</param>
         /// <param name="rcFilePath">空の uxplayrc の絶対パス（利用者の ~/.uxplayrc に引きずられないため）。</param>
-        public static string[] Build(AppSettings settings, VideoSink sink, bool record, string rcFilePath)
+        /// <param name="sessionPin">
+        /// PIN の方式が「毎回ランダム」のときに使う、今回の起動の PIN（NewSessionPin で作る）。
+        /// UxPlay に値なしの -pin を渡すと、PIN は接続の瞬間に決まり文字の絵で出力されるだけで、受信待ちの間に表示できないため、
+        /// MadoCast が起動のたびに決めて渡す（2026-12-07 製造時に変更）。
+        /// </param>
+        public static string[] Build(AppSettings settings, VideoSink sink, bool record, string rcFilePath, string sessionPin = null)
         {
             if (settings == null) throw new ArgumentNullException(nameof(settings));
             if (string.IsNullOrEmpty(rcFilePath)) throw new ArgumentException("uxplayrc のパスがありません。", nameof(rcFilePath));
@@ -48,6 +53,7 @@ namespace MadoCast.Engine
                     break;
                 case PinMode.Random:
                     args.Add("-pin");
+                    args.Add(CheckFixedPin(sessionPin));
                     break;
                 case PinMode.Fixed:
                     args.Add("-pin");
@@ -94,6 +100,25 @@ namespace MadoCast.Engine
             args.Add("no");
 
             return args.ToArray();
+        }
+
+        /// <summary>「毎回ランダム」の PIN を作る（0001〜9999）。</summary>
+        public static string NewSessionPin(Random random)
+        {
+            if (random == null) throw new ArgumentNullException(nameof(random));
+            return random.Next(1, 10000).ToString("D4", CultureInfo.InvariantCulture);
+        }
+
+        /// <summary>今回の起動で表示する PIN。PIN なしなら null。</summary>
+        public static string DisplayPin(AppSettings settings, string sessionPin)
+        {
+            if (settings == null) throw new ArgumentNullException(nameof(settings));
+            switch (settings.PinMode)
+            {
+                case PinMode.Random: return sessionPin;
+                case PinMode.Fixed: return settings.FixedPin;
+                default: return null;
+            }
         }
 
         private static string CheckReceiverName(string name)

@@ -63,15 +63,46 @@ namespace MadoCast.Tests.Engine
         }
 
         [TestMethod]
-        public void RandomPin_IsPinWithoutValue()
+        public void RandomPin_UsesSessionPin()
+        {
+            // 値なしの -pin では受信待ちの間に PIN を表示できないため、MadoCast が起動のたびに決めて渡す
+            var s = new AppSettings { PinMode = PinMode.Random, FixedPin = "1234" };
+
+            var args = EngineArguments.Build(s, VideoSink.D3D12, false, Rc, "0042");
+
+            Assert.AreEqual("0042", ValueOf(args, "-pin"));
+            Assert.AreEqual("0042", EngineArguments.DisplayPin(s, "0042"));
+        }
+
+        [DataTestMethod]
+        [DataRow(null)]
+        [DataRow("0000")]
+        [DataRow("12")]
+        public void RandomPin_WithoutValidSessionPin_IsRejected(string sessionPin)
         {
             var s = new AppSettings { PinMode = PinMode.Random };
 
-            var args = EngineArguments.Build(s, VideoSink.D3D12, false, Rc);
+            Assert.ThrowsException<ArgumentException>(() => EngineArguments.Build(s, VideoSink.D3D12, false, Rc, sessionPin));
+        }
 
-            var i = Array.IndexOf(args, "-pin");
-            Assert.IsTrue(i > 0);
-            Assert.AreEqual("-fps", args[i + 1], "-pin の次に値を置かない（UxPlay が毎回 PIN を決める）");
+        [TestMethod]
+        public void NewSessionPin_IsAlways0001To9999()
+        {
+            var random = new Random(1);
+            for (var i = 0; i < 20000; i++)
+            {
+                var pin = EngineArguments.NewSessionPin(random);
+                Assert.AreEqual(4, pin.Length);
+                var n = int.Parse(pin);
+                Assert.IsTrue(n >= 1 && n <= 9999, pin);
+            }
+        }
+
+        [TestMethod]
+        public void DisplayPin_FollowsPinMode()
+        {
+            Assert.IsNull(EngineArguments.DisplayPin(new AppSettings { PinMode = PinMode.None }, "0042"));
+            Assert.AreEqual("1234", EngineArguments.DisplayPin(new AppSettings { PinMode = PinMode.Fixed, FixedPin = "1234" }, "0042"));
         }
 
         /// <summary>
@@ -100,7 +131,7 @@ namespace MadoCast.Tests.Engine
                     UseH265 = h265,
                     AudioEnabled = audio,
                 };
-                var args = EngineArguments.Build(s, sink, record, Rc);
+                var args = EngineArguments.Build(s, sink, record, Rc, "0042");
                 var label = string.Join(" ", args);
 
                 Assert.AreEqual("-rc", args[0], label);
@@ -114,7 +145,7 @@ namespace MadoCast.Tests.Engine
                         Assert.IsFalse(args.Contains("-pin"), label);
                         break;
                     case PinMode.Random:
-                        Assert.IsTrue(args.Contains("-pin"), label);
+                        Assert.AreEqual("0042", ValueOf(args, "-pin"), label);
                         Assert.IsFalse(args.Contains("9999"), label);
                         break;
                     case PinMode.Fixed:
@@ -238,8 +269,8 @@ namespace MadoCast.Tests.Engine
 
         private static bool IsFlag(string option)
         {
-            // 値を取らない、または値を省略できる引数
-            return option == "-nh" || option == "-h265" || option == "-pin";
+            // 値を取らない引数
+            return option == "-nh" || option == "-h265";
         }
     }
 }

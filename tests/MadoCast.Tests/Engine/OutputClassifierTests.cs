@@ -30,6 +30,8 @@ namespace MadoCast.Tests.Engine
         [DataRow(@"Z:\nope\rec cannot be written to:", "mp4-not-writable", OutputKind.RecordingFailed)]
         [DataRow(@"Started recording to: rec.1.H264.AAC.mp4", "recording-started", OutputKind.Info)]
         [DataRow("Stopped recording", "recording-stopped", OutputKind.Info)]
+        // 同梱のプラグインが足りない（CI で実際に出た）
+        [DataRow("Required gstreamer plugin 'autodetect' not found", "plugin-missing", OutputKind.EngineFilesMissing)]
         public void ObservedLines_AreClassified(string line, string expectedId, OutputKind expectedKind)
         {
             var m = _classifier.Classify(line);

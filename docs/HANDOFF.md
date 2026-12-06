@@ -112,7 +112,10 @@
   - 2026-12-07。`EnginePaths`（パスと環境変数）、`IEngineProcess`（ReceiverController のテストで差し替える口）も作成。ping・PowerShell を使った結合テストと、本物の uxplay.exe で待ち受け → Ctrl+C で終了コード 0 を確認（`MADOCAST_ENGINE_DIR` を指定したときだけ動く。CI では集めた engine で流す）。CI でこのテストが、実測一覧に `libgstautodetect.dll` が無く uxplay.exe が起動しないことを見つけたので一覧に足した
 - [x] `ConnectionMonitor`（`GetExtendedTcpTable` で待ち受け・接続・切断）
   - 2026-12-07。`IpHelperTables`（OS の TCP・UDP 表を読む）、`ConnectionTracker`（判定。時刻を渡す純粋なクラス）、`PortChecker`（起動前のポート点検。M-E02 と D-06 で使う）に分けた。本物の uxplay.exe でも接続表から待ち受けを判定できることを確認
-- [ ] `ReceiverController`（5 章の遷移表の全行を単体テスト。OS 部分はインターフェースで差し替え）
+- [x] `ReceiverController`（5 章の遷移表の全行を単体テスト。OS 部分はインターフェースで差し替え）
+  - 2026-12-07。遷移表 9 行と「自動」の切替え、表にない組み合わせの無視を 60 件ほどで確認（わざと壊すとテストが落ちることも確認）。部品の口は `ReceiverPorts.cs`
+  - 製造時に変えた設計: 「毎回ランダム」の PIN は MadoCast が決めて `-pin nnnn` で渡す（受信待ちの間に表示するため）。内部設計 5 章に表の補足を追記。外部設計 S-04 の × の動きを検証結果で確定
+  - **アプリ側の実装がまだ**: `INetworkStatus`（Network List Manager）、`IGraphicsSupport`（D3D12CreateDevice）、`IUserPrompts`（M-W01〜03 のダイアログ）、`IUiScheduler`（Dispatcher）。2-3 の画面と一緒に作る
 - [x] `RecordingManager`（作業フォルダの `rec.*.mp4` → `MadoCast_年月日_時分秒.mp4` に付け替えて保存先へ）
   - 2026-12-07。同じ秒の名前の重複、書き込み中のファイル、保存先に書けないとき、前回の残りの救出を内部設計 12 章に追記した
 - [x] 出力の分類（`engine/messages.json`）

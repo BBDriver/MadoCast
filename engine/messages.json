@@ -25,6 +25,13 @@
       "observed": "形は S5 の行から。d3d12 が使えない PC での実際の文言は未観測"
     },
     {
+      "id": "plugin-missing",
+      "match": "Required gstreamer plugin",
+      "kind": "engine-files-missing",
+      "meaning": "同梱の GStreamer プラグインが足りない。uxplay.exe は「*** ERROR: stopping」を出して止まる。M-E01",
+      "observed": "2026-12-07 CI の build（libgstautodetect.dll が無い engine）: Required gstreamer plugin 'autodetect' not found"
+    },
+    {
       "id": "mp4-not-writable",
       "match": "cannot be written to:",
       "kind": "recording-failed",

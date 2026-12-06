@@ -7,7 +7,7 @@ namespace MadoCast.Engine
     /// 一定の間隔で接続表を読み、ConnectionTracker の判定結果をイベントで知らせる（内部設計 4 章）。
     /// 待ち受けまでは 200ms ごと、そのあとは 500ms ごと。イベントはバックグラウンドのスレッドで呼ばれる。
     /// </summary>
-    public sealed class ConnectionMonitor : IDisposable
+    public sealed class ConnectionMonitor : IConnectionMonitor
     {
         public static readonly TimeSpan ListenPollInterval = TimeSpan.FromMilliseconds(200);
         public static readonly TimeSpan ConnectionPollInterval = TimeSpan.FromMilliseconds(500);

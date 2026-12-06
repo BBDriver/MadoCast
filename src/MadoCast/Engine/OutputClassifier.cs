@@ -22,6 +22,9 @@ namespace MadoCast.Engine
 
         /// <summary>録画先に書けない。M-E05。</summary>
         RecordingFailed,
+
+        /// <summary>同梱のプラグインなどが足りない。M-E01。</summary>
+        EngineFilesMissing,
     }
 
     public sealed class OutputMatch
@@ -117,6 +120,7 @@ namespace MadoCast.Engine
                 case "info": return OutputKind.Info;
                 case "video-output-failed": return OutputKind.VideoOutputFailed;
                 case "recording-failed": return OutputKind.RecordingFailed;
+                case "engine-files-missing": return OutputKind.EngineFilesMissing;
                 // 知らない種類は「知らせ」として扱い、エラーにはしない（新しい版の JSON を古いアプリが読んでも壊れない）
                 default: return OutputKind.Info;
             }
