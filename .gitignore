@@ -1,2 +1,10 @@
 spike/pc/engine/
 spike/pc/work/
+
+# ビルド成果物
+bin/
+obj/
+dist/
+TestResults/
+*.user
+.vs/

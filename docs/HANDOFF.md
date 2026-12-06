@@ -95,10 +95,14 @@
 
 ### 2-1. ビルド基盤
 
-- [ ] `src/MadoCast/MadoCast.csproj`（SDK 形式、`net481`、`UseWPF`、`Microsoft.NETFramework.ReferenceAssemblies`）と空の `App.xaml` で起動するところまで
-- [ ] `tests/MadoCast.Tests`（MSTest、`net481`）
+- [x] `src/MadoCast/MadoCast.csproj`（SDK 形式、`net481`、`UseWPF`、`Microsoft.NETFramework.ReferenceAssemblies`）と空の `App.xaml` で起動するところまで
+  - 2026-12-07。`app.manifest`（asInvoker、PerMonitorV2）と仮の `Views/MainWindow.xaml`（360×480）も入れた。ローカルで起動・終了を確認。出力は `MadoCast.exe` と `.config` の 2 ファイル
+- [x] `tests/MadoCast.Tests`（MSTest、`net481`）
+  - `MadoCast.sln` にまとめた。`dotnet test MadoCast.sln` で 1 件合格（ビルド確認用）
 - [ ] `.github/workflows/build.yml`（内部設計 9 章の手順 1〜8。engine は `engine/runtime-files.txt` で絞る。一覧の漏れ検査、300MB 超えで失敗、`manifest.json` 生成）
-- [ ] `engine/uxplayrc`（空ファイル）
+  - 2026-12-07 作成。手順 1〜7 まで（手順 8 のインストーラー・zip・Releases は 2-5 で足す）。engine の収集と漏れ検査は `engine/collect-engine.sh`（ローカルで検証用 engine を使って、収集・欠け・漏れの 3 通りを確認済み）
+  - **Actions での初回実行がまだ**。push 後に結果を確かめてからチェックを入れる
+- [x] `engine/uxplayrc`（空ファイル）
 
 ### 2-2. 受信の制御（内部設計 4・5 章）
 

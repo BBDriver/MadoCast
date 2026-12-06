@@ -277,10 +277,10 @@ GitHub Actions の Windows 環境で UxPlay と MadoCast.exe をビルドし、�
 1. `msys2/setup-msys2` で UCRT64 環境を用意し、`cmake`・`gcc`・`ninja`・`libplist`・`gstreamer`・`gst-plugins-base`・`gst-plugins-good`・`gst-plugins-bad`・`gst-libav` を入れる
 2. UxPlay を `engine/uxplay.version` に書いたコミットで取得し、`engine/patches/` のパッチを当てる（1.74 は「試験版」扱いのため、タグではなくコミットで固定する）
 3. `cmake -DCMAKE_BUILD_TYPE=Release ..` → `ninja` でビルド。Bonjour を使わない既定（内蔵 mDNS）のまま
-4. `engine/runtime-files.txt`（実測一覧）に従い、`uxplay.exe`・DLL・GStreamer プラグイン・`gst-plugin-scanner.exe` を `dist/engine/` に複写する。一覧にあるのに見つからないファイルがあればビルドを失敗させる
-5. `ntldd -R` で複写したすべての exe と DLL の依存をたどり、一覧に漏れた DLL があればビルドを失敗させる（一覧の書き忘れを防ぐ）
-6. `msbuild` で MadoCast.exe をビルドし、単体テストを流す
-7. `engine/manifest.json`（D-07 用）を生成し、`dist/` の合計サイズをジョブの結果に出す。300MB を超えたらビルドを失敗させる
+4. `engine/runtime-files.txt`（実測一覧）に従い、`uxplay.exe`・DLL・GStreamer プラグイン・`gst-plugin-scanner.exe` を `dist/MadoCast/engine/` に複写する。一覧にあるのに見つからないファイルがあればビルドを失敗させる
+5. 複写したすべての exe と DLL のインポート表を `objdump -p` で読み、UCRT64 の DLL で一覧に漏れたものがあればビルドを失敗させる（一覧の書き忘れを防ぐ）。2026-12-07 に `ntldd -R` から変更: DLL を読み込んで調べる方式は PATH の状態で結果が変わるため、読み込まずに表を読む方式にした。4・5 は `engine/collect-engine.sh` が行う
+6. `dotnet test` で単体テストを流し、`dotnet build` で MadoCast.exe をビルドする（SDK 形式の csproj と参照アセンブリのパッケージで、.NET SDK だけで net481 をビルドできる）
+7. `engine/uxplayrc` と `engine/messages.json` を `dist/MadoCast/engine/` に複写し、`engine/manifest.json`（D-07 用。engine 内の全ファイルのパスとサイズ）を生成する。`dist/MadoCast` の合計サイズをジョブの結果に出し、200MB を超えたら警告、300MB を超えたらビルドを失敗させる
 8. Inno Setup でインストーラー、`Compress-Archive` で zip 版を作り、成果物として保存する。`v*` のタグを打ったときは GitHub Releases に載せる
 
 ### 実測一覧の作り方
@@ -377,12 +377,14 @@ MadoCast/
 │  ├─ Themes/              # Light.xaml, Dark.xaml, Styles.xaml
 │  └─ Resources/           # 文言（8 章のメッセージ）、アイコン
 ├─ tests/MadoCast.Tests/   # 単体テスト（MSTest）
+├─ MadoCast.sln
 ├─ engine/
 │  ├─ uxplay.version       # 使う UxPlay のコミット番号
 │  ├─ patches/             # UxPlay に当てるパッチ（検証の結果、今は無し）
 │  ├─ runtime-files.txt    # 実測した同梱ファイル一覧
 │  ├─ messages.json        # 出力の分類キーワード
-│  └─ uxplayrc             # 空ファイル
+│  ├─ uxplayrc             # 空ファイル
+│  └─ collect-engine.sh    # 実測一覧で engine を集め、漏れを検査する（9 章 手順 4・5）
 ├─ installer/MadoCast.iss
 ├─ assets/                 # アイコン原図（SVG）、.ico、インストーラーのバナー
 ├─ LICENSE                 # GPL-3.0

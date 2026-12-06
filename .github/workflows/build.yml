@@ -1,0 +1,129 @@
+# 製品用のビルド（内部設計 9 章）。push・PR ごとに受信エンジンと MadoCast.exe を作り、単体テストを流す
+# 手順 8（インストーラーと zip、Releases への公開）はフェーズ 2-5 で installer/ と release.yml を作るときに足す
+name: build
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      # 手順 1: MSYS2 UCRT64 と UxPlay のビルドに要るもの
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-libplist
+            mingw-w64-ucrt-x86_64-openssl
+            mingw-w64-ucrt-x86_64-gstreamer
+            mingw-w64-ucrt-x86_64-gst-plugins-base
+            mingw-w64-ucrt-x86_64-gst-plugins-good
+            mingw-w64-ucrt-x86_64-gst-plugins-bad
+            mingw-w64-ucrt-x86_64-gst-libav
+
+      # 手順 2: engine/uxplay.version のコミットで取得し、engine/patches/ のパッチを当てる
+      - name: Fetch UxPlay
+        run: |
+          commit="$(tr -d '\r\n ' < engine/uxplay.version)"
+          echo "UxPlay commit: $commit"
+          git clone https://github.com/FDH2/UxPlay.git uxplay-src
+          cd uxplay-src
+          git checkout --detach "$commit"
+          shopt -s nullglob
+          for p in ../engine/patches/*.patch; do
+            echo "apply: $p"
+            git apply --whitespace=nowarn "$p"
+          done
+
+      # 手順 3: Bonjour を使わない既定（内蔵 mDNS）のままビルド
+      - name: Build UxPlay
+        run: |
+          mkdir -p uxplay-src/build
+          cd uxplay-src/build
+          cmake -G Ninja -DCMAKE_BUILD_TYPE=Release ..
+          ninja
+          ./uxplay.exe -v || true
+
+      # 手順 4・5: 実測一覧のファイルだけを集め、見つからないもの・一覧の漏れがあれば失敗
+      - name: Collect engine
+        run: bash engine/collect-engine.sh uxplay-src/build/uxplay.exe engine/runtime-files.txt dist/MadoCast/engine
+
+      - name: Record MSYS2 package versions
+        run: pacman -Q > dist/msys2-packages.txt
+
+      # 手順 6: MadoCast.exe のビルドと単体テスト
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Unit tests
+        shell: pwsh
+        run: dotnet test MadoCast.sln -c Release --nologo --logger "trx;LogFileName=unit-tests.trx" --results-directory TestResults
+
+      - name: Build MadoCast.exe
+        shell: pwsh
+        run: |
+          dotnet build src/MadoCast/MadoCast.csproj -c Release --nologo -o build-app
+          Copy-Item build-app/MadoCast.exe, build-app/MadoCast.exe.config dist/MadoCast/
+
+      # 手順 7: engine の残りのファイル、manifest.json（D-07 用）、容量の検査
+      - name: Finish engine and check size
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $engine = 'dist/MadoCast/engine'
+          Copy-Item engine/uxplayrc, engine/messages.json $engine/
+
+          $root = (Resolve-Path $engine).Path
+          $files = Get-ChildItem $engine -Recurse -File | Sort-Object FullName | ForEach-Object {
+            [ordered]@{ path = $_.FullName.Substring($root.Length + 1).Replace('\', '/'); size = $_.Length }
+          }
+          $manifest = [ordered]@{
+            uxplayCommit = (Get-Content engine/uxplay.version -Raw).Trim()
+            files        = @($files)
+          }
+          $json = $manifest | ConvertTo-Json -Depth 4
+          [IO.File]::WriteAllText((Join-Path $root 'manifest.json'), $json, (New-Object Text.UTF8Encoding $false))
+
+          $total = (Get-ChildItem dist/MadoCast -Recurse -File | Measure-Object Length -Sum).Sum
+          $mb = [math]::Round($total / 1MB, 1)
+          $msg = "MadoCast 本体の合計: $mb MB（$($files.Count + 3) ファイル）。目標 200MB・上限 300MB"
+          Write-Host $msg
+          "### 容量`n`n$msg" | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+          if ($total -gt 300MB) { Write-Host "::error::上限 300MB を超えました（$mb MB）"; exit 1 }
+          if ($total -gt 200MB) { Write-Host "::warning::目標 200MB を超えました（$mb MB）" }
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: madocast-dist
+          path: |
+            dist/MadoCast
+            dist/msys2-packages.txt
+          retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: unit-test-results
+          path: TestResults
+          retention-days: 14
+          if-no-files-found: ignore

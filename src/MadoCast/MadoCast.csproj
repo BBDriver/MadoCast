@@ -1,0 +1,28 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net481</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <LangVersion>7.3</LangVersion>
+    <RootNamespace>MadoCast</RootNamespace>
+    <AssemblyName>MadoCast</AssemblyName>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <Version>1.0.0</Version>
+    <Product>MadoCast</Product>
+    <Copyright>Copyright (C) 2026 Mr.BBD. GPL-3.0.</Copyright>
+    <!-- 実行時の DLL を増やさない（内部設計 2 章）。PDB は配布物に入れない -->
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <GenerateDocumentationFile>false</GenerateDocumentationFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- .NET SDK だけで net481 をビルドするための参照アセンブリ（ビルド時のみ。配布物には入らない） -->
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MadoCast.Tests" />
+  </ItemGroup>
+
+</Project>

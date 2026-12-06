@@ -1,0 +1,12 @@
+<Window x:Class="MadoCast.Views.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="MadoCast"
+        Width="360" Height="480"
+        ResizeMode="CanMinimize"
+        WindowStartupLocation="CenterScreen">
+    <!-- S-01 メイン画面（中身はフェーズ 2-3 で作る） -->
+    <Grid>
+        <TextBlock Text="MadoCast" HorizontalAlignment="Center" VerticalAlignment="Center" />
+    </Grid>
+</Window>
