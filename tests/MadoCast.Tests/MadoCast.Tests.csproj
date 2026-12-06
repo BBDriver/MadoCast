@@ -20,4 +20,9 @@
     <ProjectReference Include="..\..\src\MadoCast\MadoCast.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <!-- 出力の分類は、リポジトリの本物の規則でテストする -->
+    <None Include="..\..\engine\messages.json" Link="messages.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
 </Project>
