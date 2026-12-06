@@ -113,7 +113,8 @@
 - [x] `ConnectionMonitor`（`GetExtendedTcpTable` で待ち受け・接続・切断）
   - 2026-12-07。`IpHelperTables`（OS の TCP・UDP 表を読む）、`ConnectionTracker`（判定。時刻を渡す純粋なクラス）、`PortChecker`（起動前のポート点検。M-E02 と D-06 で使う）に分けた。本物の uxplay.exe でも接続表から待ち受けを判定できることを確認
 - [ ] `ReceiverController`（5 章の遷移表の全行を単体テスト。OS 部分はインターフェースで差し替え）
-- [ ] `RecordingManager`（作業フォルダの `rec.*.mp4` → `MadoCast_年月日_時分秒.mp4` に付け替えて保存先へ）
+- [x] `RecordingManager`（作業フォルダの `rec.*.mp4` → `MadoCast_年月日_時分秒.mp4` に付け替えて保存先へ）
+  - 2026-12-07。同じ秒の名前の重複、書き込み中のファイル、保存先に書けないとき、前回の残りの救出を内部設計 12 章に追記した
 - [x] 出力の分類（`engine/messages.json`）
   - 2026-12-07。`OutputClassifier`。テストはリポジトリの `engine/messages.json` を読み、製造前の検証で実際に出た行で確かめる（「映像ウィンドウを閉じた」が映像エラーより先に当たること）。知らない `kind` や項目は無視して読めるようにした
 
