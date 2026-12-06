@@ -1,0 +1,70 @@
+# 製造前検証（スパイク）用: 全プラグイン入りの engine を作る
+# Actions タブ → "spike-engine" → Run workflow で手動実行する
+name: spike-engine
+
+on:
+  workflow_dispatch:
+    inputs:
+      uxplay_ref:
+        description: "UxPlay のブランチ・タグ・コミット (FDH2/UxPlay)"
+        required: true
+        default: "master"
+
+jobs:
+  build:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            git
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-libplist
+            mingw-w64-ucrt-x86_64-openssl
+            mingw-w64-ucrt-x86_64-gstreamer
+            mingw-w64-ucrt-x86_64-gst-plugins-base
+            mingw-w64-ucrt-x86_64-gst-plugins-good
+            mingw-w64-ucrt-x86_64-gst-plugins-bad
+            mingw-w64-ucrt-x86_64-gst-libav
+
+      - name: Fetch UxPlay
+        run: |
+          git clone https://github.com/FDH2/UxPlay.git uxplay-src
+          cd uxplay-src
+          git checkout "${{ inputs.uxplay_ref }}"
+          git rev-parse HEAD > ../uxplay-commit.txt
+          echo "UxPlay commit: $(cat ../uxplay-commit.txt)"
+
+      - name: Build UxPlay
+        run: |
+          mkdir -p uxplay-src/build
+          cd uxplay-src/build
+          cmake -G Ninja -DCMAKE_BUILD_TYPE=Release ..
+          ninja
+          ./uxplay.exe -v || true
+
+      - name: Collect engine (all plugins + dependencies)
+        run: bash spike/collect-engine.sh uxplay-src/build/uxplay.exe dist/engine
+
+      - name: Record package versions
+        run: |
+          pacman -Q > dist/engine/msys2-packages.txt
+          cp uxplay-commit.txt dist/engine/
+          du -sh dist/engine
+          du -sb dist/engine | cut -f1 > dist/engine/total-bytes.txt
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: madocast-spike-engine
+          path: dist/engine
+          retention-days: 30

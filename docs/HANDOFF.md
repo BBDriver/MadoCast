@@ -1,0 +1,148 @@
+# MadoCast 引き継ぎと作業指示
+
+最終更新: 2026-12-07（claude.ai のプロジェクトチャットから VS Code のエージェントへ引き継ぎ）
+
+このファイルは、VS Code で動く Claude（あなた）への作業指示書。上から順に進め、終わった項目はチェックを入れてこのファイルを更新すること。判断に迷ったら、勝手に決めずにユーザーに聞く。
+
+## 0. いまの状況
+
+| 工程 | 成果物 | 状況 |
+| --- | --- | --- |
+| 要件定義 | MadoCast 要件定義書（claude.ai。リポジトリには無い） | 完了 |
+| 外部設計 | `docs/design/external-design.md` | 完了（録画を「接続ごと録画」に修正済み） |
+| 内部設計 | `docs/design/internal-design.md` | 完了。製造前の検証の結果を反映する作業が残り |
+| 製造前の検証 | `spike/`（キットは作成済み） | **ここから**。まだ 1 回も実行していない |
+| 製造・単体テスト | `src/`、`tests/`、`engine/`、`installer/` | 未着手 |
+| テスト | 自分の PC → 友達の PC | 未着手 |
+
+### 設計書について
+
+- `docs/design/*.md` は claude.ai の Claude Docs（原本）を 2026-12-07 に Markdown に写したもの。**今後はリポジトリの Markdown を正本として更新する**
+- 図（構成図、状態遷移図、画面図、アイコン案）は写せていない。図の場所には「図: …（図は Claude Docs 版を参照）」とある。図が必要になったらユーザーに原本を見てもらうか、Mermaid で起こし直す
+  - 外部設計書（原本）: https://claude.ai/artifact/MbpWXyirxMpg27ZSbFWGrz
+  - 内部設計書（原本）: https://claude.ai/artifact/Gt17gv7XNrd91W8Ju9BQ6y
+
+### 経緯で知っておくこと
+
+- 試作版（旧名 PocketMirror）は各 PC で MSYS2 から UxPlay をビルドする方式で約 3GB あった。ユーザーの PC からは削除済み、友達の PC にはまだ残っている
+- UxPlay 1.74 は公式で「試験版」扱い。Bonjour 不要（内蔵 mDNS）なのでこれを使うが、コミット番号で固定する
+- UxPlay の `-mp4` は接続単位でしか録画できないため、外部設計の録画を「接続ごと録画」に変えた
+- `.github/` は claude.ai 側のリモート操作では書き込めなかったので、検証用ワークフローを `spike/spike-engine.yml` に置いていた（1-1 で `.github/workflows/` に移し済み）
+
+---
+
+## フェーズ 1: 製造前の検証（スパイク）
+
+目的は、内部設計書 12 章「製造前の検証」の 7 項目を確かめて、設計書の「検証で確定」の箇所を埋めること。実機（iPhone と Windows）での操作はユーザーにしかできない。あなたは準備・手順の案内・ログの分析・設計書への反映を担当する。
+
+手順の詳細は `spike/README.md`。
+
+### 1-1. 準備
+
+- [x] `spike/spike-engine.yml` を `.github/workflows/spike-engine.yml` に移す（`git mv`）
+  - 2026-12-07: 既に同一内容のファイルが `.github/workflows/` に置かれていた（どちらも未追跡）ので、`spike/spike-engine.yml` を削除した
+- [x] `spike/README.md` の「1. 検証用 engine を作る」の手順 1（手作業で移す説明）を、移し終えた前提の文に直す
+- [x] `README.md` が変更扱いになっている理由を確かめる（改行コードの違いだけなら元に戻す）
+  - 2026-12-07: 改行コードではなく、古い版の `spike/README.md` の内容で上書きされていた。ユーザーの了承を得てコミット済みの版に戻した
+- [ ] ここまでをコミットし、push してよいかユーザーに聞く
+
+### 1-2. 検証用 engine のビルド（GitHub Actions）
+
+- [ ] ユーザーに Actions の `spike-engine` を実行してもらう（`uxplay_ref` は `master`）
+- [ ] 失敗したらログをもらって `spike-engine.yml` / `spike/collect-engine.sh` を直す。よくありそうな原因: MSYS2 のパッケージ名、cmake の引数、`ldd` の出力の形
+- [ ] 成功したら、UxPlay のコミット番号（ログの「Fetch UxPlay」、成果物の `uxplay-commit.txt`）を `engine/uxplay.version` に書いてコミットする
+
+### 1-3. PC での検証（ユーザーが実行）
+
+- [ ] ユーザーに `spike/README.md` の 2〜3 章を案内する（成果物を `spike/pc/engine` に展開 → ファイアウォール登録 → 前提確認 → シナリオ S1〜S5 → 集計）
+- [ ] スクリプトがエラーになったら直す。`.ps1` は claude.ai 側で実行確認できていない（PowerShell が無かった）ので、最初のエラーは想定内
+
+### 1-4. 結果の分析と反映
+
+`spike/pc/work/` のログ（`logs/*-events.log`、`logs/*-uxplay.log`、`runtime-files.txt`、`spike-summary.txt`）を読んで、7 項目を判定する。
+
+| # | 検証項目 | 判定の材料 | 反映先 |
+| --- | --- | --- | --- |
+| 1 | Bonjour なしで iOS 27 から見え、`-p 38700` でつながる | S1 の events.log の「接続 検知」 | 内部設計 4 章。NG なら設計を見直す（ユーザーと相談） |
+| 2 | 接続・切断が TCP 接続表で判定できる | S1 の接続・切断の時刻と、ユーザーの操作の一致 | 内部設計 4 章「状態の判定」 |
+| 3 | エラー時の出力文言 | 各 uxplay.log | `engine/messages.json` を新規作成 |
+| 4 | パイプ越しで出力がすぐ届くか | events.log 末尾の「判定」 | 届かなければ `engine/patches/0001-unbuffered-stdout.patch` を作る |
+| 5 | Ctrl+C で止めて mp4 が壊れないか | S4 の「moov=True」 | 内部設計 4 章「止め方」 |
+| 6 | S-04 を × で閉じたときの動き | S5 の events.log | 内部設計 4 章「S-04 を × で閉じたとき」を、実際の動きの 1 つに絞る |
+| 7 | DLL の実測と合計容量 | `runtime-files.txt`、`spike-summary.txt` | `engine/runtime-files.txt` に置き、内部設計 9 章の容量表を実測値で埋める |
+
+- [ ] 7 項目を判定し、内部設計書 12 章のチェックを更新する
+- [ ] 容量が 200MB を超えたら、内部設計 9 章の対策 1〜3 から選ぶ案をユーザーに出す（対策 3 は作業が大きいので必ず相談）
+- [ ] 画質の感想（遅延、カクつき、音ズレ、H.265）をユーザーに聞いて、内部設計書に一言残す
+- [ ] 検証後の片付け（`Remove-SpikeFirewall.ps1`）をユーザーに案内する
+
+**完了の条件**: 7 項目すべてに結果があり、設計書が更新済みで、容量の見通しが 300MB 以内。
+
+---
+
+## フェーズ 2: 製造・単体テスト
+
+内部設計書 11 章のリポジトリ構成、12 章の進め方の順で作る。各ステップの終わりにビルドと単体テストが通ること。
+
+### 2-1. ビルド基盤
+
+- [ ] `src/MadoCast/MadoCast.csproj`（SDK 形式、`net481`、`UseWPF`、`Microsoft.NETFramework.ReferenceAssemblies`）と空の `App.xaml` で起動するところまで
+- [ ] `tests/MadoCast.Tests`（MSTest、`net481`）
+- [ ] `.github/workflows/build.yml`（内部設計 9 章の手順 1〜8。engine は `engine/runtime-files.txt` で絞る。一覧の漏れ検査、300MB 超えで失敗、`manifest.json` 生成）
+- [ ] `engine/uxplayrc`（空ファイル）
+
+### 2-2. 受信の制御（内部設計 4・5 章）
+
+- [ ] `EngineArguments`（設定 → 引数。単体テストで 9 項目の組み合わせを網羅）
+- [ ] `EngineProcess`（起動・環境変数・出力の読み取り・Ctrl+C での停止・5 秒で強制終了）
+- [ ] `ConnectionMonitor`（`GetExtendedTcpTable` で待ち受け・接続・切断）
+- [ ] `ReceiverController`（5 章の遷移表の全行を単体テスト。OS 部分はインターフェースで差し替え）
+- [ ] `RecordingManager`（作業フォルダの `rec.*.mp4` → `MadoCast_年月日_時分秒.mp4` に付け替えて保存先へ）
+- [ ] 出力の分類（`engine/messages.json`）
+
+### 2-3. 画面（外部設計 3・5 章）
+
+- [ ] テーマ（ライト/ダーク追従、アクセント #2F5BD3、角丸 4px、余白 8px 刻み、フォント）
+- [ ] S-01 メイン画面（360×480、状態ごとの表示、「録画する」スイッチ、PIN 表示）
+- [ ] S-02 設定画面（9 項目、入力チェック、M-W05）
+- [ ] S-03 接続診断画面（D-01〜D-08、結果のコピー）
+- [ ] メッセージ 14 件（外部設計 8 章の文言どおり）
+- [ ] アイコン（案 3「窓枠の M」。原本の図をユーザーに確認してから SVG と .ico を作る）
+
+### 2-4. 周辺
+
+- [ ] `SettingsStore`（壊れたファイル、型違い、未知の項目の単体テスト）
+- [ ] `AppLog`（10 回分保持、10MB 上限、固定 PIN を伏せる）
+- [ ] `SingleInstance`（M-W04）
+- [ ] `AwesomeEffect`（キー判定と `AwesomePalette.At` の単体テスト。明暗の切替え 3 回/秒以下）
+
+### 2-5. 配布
+
+- [ ] `installer/MadoCast.iss`（内部設計 10 章）
+- [ ] zip 版、`.github/workflows/release.yml`（`v*` タグで Releases に公開）
+- [ ] `LICENSE`（GPL-3.0）、`THIRD-PARTY-NOTICES.md`、友達向けの `README.md`
+
+### 単体テストの記録
+
+- [ ] HIPACE の成果物として、`docs/test/unit-test.md` に「対象・観点・件数・結果」を表でまとめる（テストコードから拾える範囲でよい）
+
+---
+
+## フェーズ 3: テスト
+
+観点は claude.ai のプロジェクトのプラン（配布版プラン 5 章）と同じ。テスト仕様書を `docs/test/system-test.md` に起こしてから、ユーザーに実機で流してもらう。
+
+- [ ] 自分の PC: インストーラー版と zip 版、容量の実測、SmartScreen、ファイアウォール確認、接続（2 回目以降も）、画質、録画、診断、全画面（Alt+Enter）、隠し要素、パブリックのとき、アンインストール
+- [ ] 友達の PC: 先に旧版（PocketMirror）のアンインストール手順を案内してから、同じ観点を流す
+- [ ] 不具合は `docs/test/issues.md` に記録して直す
+- [ ] 配布（GitHub Releases、友達への案内文）
+
+---
+
+## ユーザーに必ず確認すること
+
+- push する前
+- 設計書の内容を変えるとき（特に画面・メッセージ・録画の仕様）
+- 容量対策 3（FFmpeg の自前ビルド）に入るとき
+- UxPlay のコミットを上げるとき
+- 友達の PC で何かしてもらうとき（手順書を先に作って見せる）
