@@ -82,6 +82,22 @@ jobs:
           MADOCAST_ENGINE_DIR: ${{ github.workspace }}/dist/MadoCast/engine
         run: dotnet test MadoCast.sln -c Release --nologo --logger "trx;LogFileName=unit-tests.trx" --results-directory TestResults
 
+      # 落ちたテストの名前と理由を注釈に出す（ログを開かなくても API から読めるように）
+      - name: Report failed tests
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-ChildItem TestResults -Filter *.trx -Recurse -ErrorAction SilentlyContinue | ForEach-Object {
+            [xml]$trx = Get-Content $_.FullName -Raw -Encoding UTF8
+            $trx.TestRun.Results.UnitTestResult | Where-Object { $_.outcome -eq 'Failed' } | Select-Object -First 10 | ForEach-Object {
+              $msg = "$($_.Output.ErrorInfo.Message)".Trim()
+              $out = "$($_.Output.StdOut)".Trim()
+              if ($out.Length -gt 1500) { $out = $out.Substring($out.Length - 1500) }
+              $text = ("$msg`n$out").Trim() -replace '%', '%25' -replace "`r", '' -replace "`n", '%0A'
+              Write-Host "::error title=$($_.testName)::$text"
+            }
+          }
+
       - name: Build MadoCast.exe
         shell: pwsh
         run: |
