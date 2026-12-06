@@ -48,9 +48,12 @@
 
 ### 1-2. 検証用 engine のビルド（GitHub Actions）
 
-- [ ] ユーザーに Actions の `spike-engine` を実行してもらう（`uxplay_ref` は `master`）
-- [ ] 失敗したらログをもらって `spike-engine.yml` / `spike/collect-engine.sh` を直す。よくありそうな原因: MSYS2 のパッケージ名、cmake の引数、`ldd` の出力の形
-- [ ] 成功したら、UxPlay のコミット番号（ログの「Fetch UxPlay」、成果物の `uxplay-commit.txt`）を `engine/uxplay.version` に書いてコミットする
+- [x] ユーザーに Actions の `spike-engine` を実行してもらう（`uxplay_ref` は `master`）
+  - 2026-12-07: `spike-engine #1`（ワークフロー 5c93881）が 1 回で成功。所要 5 分 12 秒
+- [x] 失敗したらログをもらって `spike-engine.yml` / `spike/collect-engine.sh` を直す。よくありそうな原因: MSYS2 のパッケージ名、cmake の引数、`ldd` の出力の形
+  - 失敗しなかったので修正なし
+- [x] 成功したら、UxPlay のコミット番号（ログの「Fetch UxPlay」、成果物の `uxplay-commit.txt`）を `engine/uxplay.version` に書いてコミットする
+  - `dcbeb072d537521037d9a3f99e9ce00cf0a93b71`。検証用 engine（全プラグイン入り）は `bin/` に 208 ファイル、合計 242,945,119 バイト（約 232MiB）。絞り込みは 1-4 の項目 7 で行う
 
 ### 1-3. PC での検証（ユーザーが実行）
 
