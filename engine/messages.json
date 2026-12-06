@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 1,
+  "uxplayCommit": "dcbeb072d537521037d9a3f99e9ce00cf0a93b71",
+  "note": "uxplay.exe の出力 1 行を上から順に照合し、最初に一致した規則を使う。match は行に含まれる文字列（大文字小文字を区別）。ポート使用中は UxPlay がエラーを出さずに起動してしまうため、ここではなく起動前のポート点検で判定する（内部設計 4 章）。",
+  "rules": [
+    {
+      "id": "video-window-closed",
+      "match": "Output window was closed",
+      "kind": "info",
+      "meaning": "利用者が S-04 を × で閉じた。uxplay.exe は動き続け、iPhone との接続だけが切れる。エラーにしない",
+      "observed": "2026-12-07 スパイク S5: GStreamer error (video): d3d12videosink_h264 Output window was closed"
+    },
+    {
+      "id": "video-element-missing",
+      "match": "gst_parse_launch failed to create video pipeline",
+      "kind": "video-output-failed",
+      "meaning": "映像の出力方式（videosink）を組み立てられない。uxplay.exe は終了せず待ち受けを続けるので、MadoCast から止める",
+      "observed": "2026-12-07 手動試験（-vs nosuchsink）: *** ERROR: GStreamer gst_parse_launch failed to create video pipeline 1"
+    },
+    {
+      "id": "video-runtime-error",
+      "match": "GStreamer error (video):",
+      "kind": "video-output-failed",
+      "meaning": "映像の出力中のエラー。d3d12 なら d3d11 に切り替えて起動し直し、d3d11 でも出れば M-E03。window-closed より後に置くこと",
+      "observed": "形は S5 の行から。d3d12 が使えない PC での実際の文言は未観測"
+    },
+    {
+      "id": "mp4-not-writable",
+      "match": "cannot be written to:",
+      "kind": "recording-failed",
+      "meaning": "録画先に書けない。uxplay.exe は終了コード 1 ですぐ終わる。M-E05",
+      "observed": "2026-12-07 手動試験（-mp4 Z:\\nope\\rec）: Z:\\nope\\rec cannot be written to:"
+    },
+    {
+      "id": "recording-started",
+      "match": "Started recording to: ",
+      "kind": "info",
+      "meaning": "録画ファイルを開いた。続く文字列がファイルの場所",
+      "observed": "2026-12-07 スパイク S4"
+    },
+    {
+      "id": "recording-stopped",
+      "match": "Stopped recording",
+      "kind": "info",
+      "meaning": "録画ファイルを閉じた（切断または停止）。この後なら確定・移動してよい",
+      "observed": "2026-12-07 スパイク S4"
+    }
+  ]
+}

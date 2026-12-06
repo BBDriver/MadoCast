@@ -35,8 +35,11 @@ $argList = @('-rc', "`"$rcFile`"", '-n', "`"$Name`"", '-nh', '-p', "$BasePort",
              '-fps', '60', '-s', '1920x1080@60', '-vsync', 'no',
              '-vs', "$($Sink)videosink", '-as', $AudioSink)
 if ($H265)   { $argList += '-h265' }
-$recPrefix = Join-Path $RecDir "$Scenario-$stamp"
-if ($Record) { $argList += @('-mp4', "`"$recPrefix`"") }
+# UxPlay は録画先を GStreamer の文字列（filesink location=...）に埋め込むため、
+# パスの「\」がエスケープとして消え、空白でも切れる。製品と同じく、作業フォルダ（engine-home）
+# からの相対名だけを渡し、終了後に rec フォルダへ移す
+$recPrefix = "$Scenario-$stamp"
+if ($Record) { $argList += @('-mp4', $recPrefix) }
 
 $psi = New-Object Diagnostics.ProcessStartInfo
 $psi.FileName = $UxplayExe
@@ -179,7 +182,9 @@ if ($total -gt 0 -and $late / $total -gt 0.8 -and ((Get-Date) - $startTime).Tota
 }
 
 if ($Record) {
-    $files = @(Get-ChildItem -Path $RecDir -Filter "$Scenario-$stamp*.mp4" -ErrorAction SilentlyContinue)
+    Get-ChildItem -Path $HomeDir -Filter "$recPrefix*.mp4" -ErrorAction SilentlyContinue |
+        Move-Item -Destination $RecDir -Force
+    $files = @(Get-ChildItem -Path $RecDir -Filter "$recPrefix*.mp4" -ErrorAction SilentlyContinue)
     if ($files.Count -eq 0) {
         Write-Spike $eventLog '録画ファイルが見つかりません'
     }
