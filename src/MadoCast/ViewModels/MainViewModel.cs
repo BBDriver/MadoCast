@@ -38,7 +38,7 @@ namespace MadoCast.ViewModels
 
         private ReceiverState _lastState;
         private string _activeReceiverName;
-        private ReceiverMessage _pendingError;
+        private string _pendingError;
         private IDisposable _elapsedTimer;
         private IDisposable _toastTimer;
         private string _toastText;
@@ -136,7 +136,7 @@ namespace MadoCast.ViewModels
                 {
                     return MessageTexts.For(_controller.LastError.Value);
                 }
-                if (_pendingError != null) return MessageTexts.For(_pendingError);
+                if (_pendingError != null) return _pendingError;
 
                 switch (State)
                 {
@@ -317,6 +317,16 @@ namespace MadoCast.ViewModels
             }
         }
 
+        /// <summary>
+        /// 受信と関係のないエラーを案内文の場所に出す（M-E06 設定を読み込めなかった）。
+        /// 「開始」を押すか、受信が進むと消える。
+        /// </summary>
+        public void ShowError(string text)
+        {
+            _pendingError = text;
+            Refresh();
+        }
+
         /// <summary>メイン画面の「×」。録画中なら M-W03。閉じてよければ true。</summary>
         public Task<bool> CloseAsync()
         {
@@ -385,7 +395,7 @@ namespace MadoCast.ViewModels
                     break;
                 default:
                     // 状態「エラー」は LastError で出す。受信を続けたままのエラー（録画の保存失敗）はここで覚えて出す
-                    if (message.IsError) _pendingError = message;
+                    if (message.IsError) _pendingError = MessageTexts.For(message);
                     break;
             }
             Refresh();

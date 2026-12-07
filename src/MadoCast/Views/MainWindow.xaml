@@ -6,7 +6,7 @@
         Title="MadoCast"
         Width="360" Height="480"
         ResizeMode="CanMinimize"
-        WindowStartupLocation="CenterScreen">
+        WindowStartupLocation="Manual">
     <!-- S-01 メイン画面（外部設計 5 章）。番号は項目表の No -->
     <Window.Resources>
         <BooleanToVisibilityConverter x:Key="BoolToVisibility" />

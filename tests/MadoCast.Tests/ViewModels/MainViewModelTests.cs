@@ -35,6 +35,22 @@ namespace MadoCast.Tests.ViewModels
             _r.Scheduler.RunAll();
         }
 
+        [TestMethod]
+        public void SettingsReset_ShowsE06UntilStart()
+        {
+            _vm.ShowError(MessageTexts.E06SettingsReset);
+
+            Assert.AreEqual(MessageTexts.E06SettingsReset, _vm.GuideText, "案内文の場所に出す（外部設計 8 章）");
+            Assert.IsTrue(_vm.IsShowingError);
+            Assert.AreEqual(ReceiverState.Stopped, _vm.State, "受信の状態は変えない");
+            Assert.AreEqual("停止中", _vm.BadgeText);
+
+            Press();
+
+            Assert.IsFalse(_vm.IsShowingError, "「開始」で消える");
+            Assert.AreNotEqual(MessageTexts.E06SettingsReset, _vm.GuideText);
+        }
+
         private FakeScheduler.FakeTimer Timer(TimeSpan delay)
         {
             return _r.Scheduler.Timers.LastOrDefault(t => !t.Disposed && t.Delay == delay);

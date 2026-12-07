@@ -2,7 +2,11 @@ using System;
 using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Windows;
+using System.Windows.Interop;
+using MadoCast.Interop;
+using MadoCast.Services;
 using MadoCast.ViewModels;
 
 namespace MadoCast.Views
@@ -14,7 +18,7 @@ namespace MadoCast.Views
         private bool _closeConfirmed;
         private bool _closing;
 
-        public MainWindow(MainViewModel viewModel, Action<string> log)
+        public MainWindow(MainViewModel viewModel, Action<string> log, WindowPosition? savedPosition = null)
         {
             InitializeComponent();
             Theme.Attach(this);
@@ -22,6 +26,50 @@ namespace MadoCast.Views
             _log = log ?? (_ => { });
             DataContext = viewModel;
             viewModel.ShowFileRequested += (s, path) => ShowInExplorer(path);
+
+            // 位置はピクセルで自分で決める（前回の位置か、主ディスプレイの中央。内部設計 6 章）
+            WindowStartupLocation = WindowStartupLocation.Manual;
+            SourceInitialized += (s, e) => PlaceAtStart(savedPosition);
+            LocationChanged += (s, e) => RememberPosition();
+        }
+
+        /// <summary>最後に「元のサイズ」で置かれていた位置。終了時に settings.json に書く。</summary>
+        public WindowPosition? LastPosition { get; private set; }
+
+        /// <summary>2 つ目の MadoCast から呼ばれたとき（M-W04）。最小化を戻して前に出す。</summary>
+        public void BringToFront()
+        {
+            if (WindowState == WindowState.Minimized) WindowState = WindowState.Normal;
+            Show();
+            Activate();
+        }
+
+        private void PlaceAtStart(WindowPosition? saved)
+        {
+            var hwnd = new WindowInteropHelper(this).Handle;
+            User32.RECT rect;
+            if (!User32.GetWindowRect(hwnd, out rect)) return;
+            var areas = User32.WorkAreas().Select(ToPixelRect).ToList();
+            var at = WindowPlacement.Decide(saved, rect.Right - rect.Left, rect.Bottom - rect.Top, areas, ToPixelRect(User32.PrimaryWorkArea()));
+            User32.MoveWindow(hwnd, at.Left, at.Top);
+            if (saved != null && (saved.Value.Left != at.Left || saved.Value.Top != at.Top))
+            {
+                _log("前回の位置が画面の外のため、主ディスプレイの中央に開く");
+            }
+            RememberPosition();
+        }
+
+        private void RememberPosition()
+        {
+            if (WindowState != WindowState.Normal) return;
+            var hwnd = new WindowInteropHelper(this).Handle;
+            User32.RECT rect;
+            if (hwnd != IntPtr.Zero && User32.GetWindowRect(hwnd, out rect)) LastPosition = new WindowPosition(rect.Left, rect.Top);
+        }
+
+        private static PixelRect ToPixelRect(User32.RECT r)
+        {
+            return new PixelRect(r.Left, r.Top, r.Right, r.Bottom);
         }
 
         /// <summary>「×」で閉じると受信も止めて終了する（常駐しない）。録画中は M-W03 で確かめる。</summary>

@@ -2,6 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Reflection;
+using System.Runtime.InteropServices;
+using System.Runtime.Serialization;
+using System.Runtime.Serialization.Json;
 using System.Windows;
 using MadoCast.Engine;
 using MadoCast.Services;
@@ -18,6 +21,9 @@ namespace MadoCast
         public const int Windows11Build = 22000;
 
         private AppSettings _settings;
+        private SettingsStore _store;
+        private AppLog _log;
+        private SingleInstance _single;
 
         protected override void OnStartup(StartupEventArgs e)
         {
@@ -31,11 +37,33 @@ namespace MadoCast
                 return;
             }
 
-            // TODO(2-4): SettingsStore で settings.json から読む。AppLog に書く
-            _settings = new AppSettings();
-            Action<string, string> log = (category, text) => Trace.WriteLine("[" + category + "] " + text);
+            // 多重起動の防止（M-W04）。2 つ目は 1 つ目を前に出して終わる
+            _single = new SingleInstance();
+            if (!_single.IsFirst)
+            {
+                _single.SignalFirst();
+                MessageDialog.Show(null, MessageTexts.W04AlreadyRunning, new[] { MessageTexts.W04ShowExisting }, 0, 0);
+                // ダイアログの裏に回った 1 つ目を、閉じたあとにもう一度前に出す
+                _single.SignalFirst();
+                Shutdown();
+                return;
+            }
 
             var paths = EnginePaths.ForCurrentApp();
+            _log = new AppLog(paths.LogDirectory, () => DateTime.Now);
+            Action<string, string> log = _log.Write;
+
+            _store = SettingsStore.ForCurrentUser();
+            var loaded = _store.Load();
+            _settings = loaded.Settings;
+            foreach (var line in AppLog.HeaderLines(VersionText(), ReadUxplayCommit(paths.ManifestFile), Environment.OSVersion.Version.Build,
+                                                    SafeAdapterNames(), _settings))
+            {
+                log("App", line);
+            }
+            if (loaded.WasBroken) _log.Write(LogLevel.Warn, "Settings", "settings.json が壊れていたため settings.json.bak に退避し、初期値で起動した（M-E06）");
+            if (loaded.ResetItems.Count > 0) _log.Write(LogLevel.Warn, "Settings", "初期値に戻した項目: " + string.Join(", ", loaded.ResetItems));
+
             var scheduler = new DispatcherScheduler(Dispatcher);
             var random = new Random();
             var tables = new IpHelperTables();
@@ -58,12 +86,72 @@ namespace MadoCast
             });
 
             var viewModel = new MainViewModel(controller, () => _settings, scheduler, () => DateTime.Now, VersionText(), t => log("UI", t));
-            var window = new MainWindow(viewModel, t => log("UI", t));
+            var window = new MainWindow(viewModel, t => log("UI", t), loaded.Window);
             viewModel.SettingsRequested += (s, a) => OpenSettings(window, viewModel, paths, log);
             var checks = Checks.CreateAll(graphics, tables, t => log("Diagnostics", t));
             viewModel.DiagnosticsRequested += (s, a) => OpenDiagnostics(window, controller, checks, paths, log);
+            // 終了時に位置（と設定）を書く
+            window.Closed += (s, a) => SaveSettings(window.LastPosition, log);
             MainWindow = window;
+
+            _single.Listen(() => Dispatcher.BeginInvoke(new Action(() =>
+            {
+                log("App", "2 つ目の MadoCast が起動されたので画面を前に出す（M-W04）");
+                window.BringToFront();
+            })));
+            AwesomeTitleBar.Install(t => log("UI", t));
+
             window.Show();
+            if (loaded.WasBroken) viewModel.ShowError(MessageTexts.E06SettingsReset);
+        }
+
+        private void SaveSettings(WindowPosition? position, Action<string, string> log)
+        {
+            try
+            {
+                _store.Save(_settings, position);
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException)
+            {
+                // 書けなくても受信は続ける。次の起動は前回の値か初期値
+                log("Settings", "settings.json に書けなかった: " + ex.Message);
+            }
+        }
+
+        /// <summary>ログの先頭に書く UxPlay の版（manifest.json のコミット番号）。読めなければ null。</summary>
+        private static string ReadUxplayCommit(string manifestFile)
+        {
+            try
+            {
+                using (var stream = System.IO.File.OpenRead(manifestFile))
+                {
+                    var m = (EngineManifestHeader)new DataContractJsonSerializer(typeof(EngineManifestHeader)).ReadObject(stream);
+                    return m?.UxplayCommit;
+                }
+            }
+            catch (Exception ex) when (ex is System.IO.IOException || ex is UnauthorizedAccessException || ex is SerializationException)
+            {
+                return null;
+            }
+        }
+
+        private static IEnumerable<string> SafeAdapterNames()
+        {
+            try
+            {
+                return Interop.User32.DisplayAdapterNames();
+            }
+            catch (Exception ex) when (ex is ExternalException || ex is EntryPointNotFoundException)
+            {
+                return new string[0];
+            }
+        }
+
+        [DataContract]
+        private sealed class EngineManifestHeader
+        {
+            [DataMember(Name = "uxplayCommit")]
+            public string UxplayCommit { get; set; }
         }
 
         /// <summary>S-02 をモーダルで開く。受信は止めない（外部設計 4 章）。</summary>
@@ -74,9 +162,9 @@ namespace MadoCast
             new SettingsWindow(vm) { Owner = owner }.ShowDialog();
             if (vm.Result == null) return;
 
-            // TODO(2-4): SettingsStore で settings.json に書く
             _settings = vm.Result;
-            log("Settings", "設定を保存した");
+            SaveSettings((owner as MainWindow)?.LastPosition, log);
+            log("Settings", "設定を保存した " + AppLog.DescribeSettings(_settings));
             main.OnSettingsSaved();
         }
 
@@ -113,6 +201,12 @@ namespace MadoCast
         protected override void OnExit(ExitEventArgs e)
         {
             Theme.Shutdown();
+            if (_log != null)
+            {
+                _log.Write("App", "終了");
+                _log.Dispose();
+            }
+            _single?.Dispose();
             base.OnExit(e);
         }
 
