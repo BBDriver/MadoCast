@@ -234,9 +234,11 @@ MadoCast は uxplay.exe を「コンソールを出さない子プロセス」�
 | D-03 ファイアウォールの許可 | COM `HNetCfg.FwPolicy2` のルール一覧 | ルール「MadoCast」が有効・受信・許可・プライベートを含み、プログラムが同梱の uxplay.exe なら OK。zip 版は uxplay.exe を対象にした許可ルールがあれば OK |
 | D-04 VPN | 稼働中アダプターの種類（`Ppp`）と説明文（VPN、WireGuard、TAP など） | 該当なしで OK、ありで注意 |
 | D-05 受信名の公開 | 受信中なら `_airplay._tcp.local` を mDNS で自分に問い合わせ、受信名が返るか | 返れば OK、返らなければ NG。受信していないときは「開始してから点検すると確認できます」と注意 |
-| D-06 受信に使うポート | `GetExtendedTcpTable` / `GetExtendedUdpTable` で 38700〜38702 と UDP 5353 の持ち主、`netsh int ipv4 show excludedportrange` の予約範囲 | 空き、または持ち主が自分の uxplay.exe なら OK。他プロセスなら NG でそのプロセス名を表示。予約範囲に重なれば NG（Hyper-V などが予約） |
+| D-06 受信に使うポート | `GetExtendedTcpTable` / `GetExtendedUdpTable` で 38700〜38702 の持ち主、`netsh int ipv4 show excludedportrange` の予約範囲 | 空き、または持ち主が自分の uxplay.exe なら OK。他プロセスなら NG でそのプロセス名を表示。予約範囲に重なれば NG（Hyper-V などが予約） |
 | D-07 受信エンジン | 同梱の `engine\manifest.json`（ファイル名とサイズの一覧。ビルド時に生成） | すべてそろってサイズが一致すれば OK。欠けがあれば NG で欠けたファイル数を表示 |
 | D-08 映像の出力方式 | `D3D12CreateDevice(null, D3D_FEATURE_LEVEL_11_0, ...)` の戻り値 | 成功で OK、失敗で注意（d3d11 で動く） |
+
+（2026-12-07 製造で変更）D-06 から UDP 5353 を外した。Windows の DNS クライアントやブラウザーが常に 5353 を共有で開いているため、持ち主で判定すると誰の PC でも NG になる。受信名が公開できているかは D-05 で見る。
 
 ### 結果のコピー
 

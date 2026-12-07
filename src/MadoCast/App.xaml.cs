@@ -1,9 +1,11 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Reflection;
 using System.Windows;
 using MadoCast.Engine;
 using MadoCast.Services;
+using MadoCast.Services.Diagnostics;
 using MadoCast.ViewModels;
 using MadoCast.Views;
 
@@ -37,6 +39,7 @@ namespace MadoCast
             var scheduler = new DispatcherScheduler(Dispatcher);
             var random = new Random();
             var tables = new IpHelperTables();
+            var graphics = new GraphicsSupport();
             var controller = new ReceiverController(new ReceiverDependencies
             {
                 Paths = paths,
@@ -45,7 +48,7 @@ namespace MadoCast
                 CreateMonitor = pid => new ConnectionMonitor(tables, pid),
                 NetTables = tables,
                 Network = new NetworkProbe(t => log("Network", t)),
-                Graphics = new GraphicsSupport(),
+                Graphics = graphics,
                 Recording = new RecordingManager(paths.WorkDirectory, () => RecordingManager.ResolveSaveFolder(_settings.RecordingFolder)),
                 Classifier = LoadClassifier(paths, log),
                 Prompts = new DialogPrompts(() => MainWindow, t => log("UI", t)),
@@ -57,6 +60,8 @@ namespace MadoCast
             var viewModel = new MainViewModel(controller, () => _settings, scheduler, () => DateTime.Now, VersionText(), t => log("UI", t));
             var window = new MainWindow(viewModel, t => log("UI", t));
             viewModel.SettingsRequested += (s, a) => OpenSettings(window, viewModel, paths, log);
+            var checks = Checks.CreateAll(graphics, tables, t => log("Diagnostics", t));
+            viewModel.DiagnosticsRequested += (s, a) => OpenDiagnostics(window, controller, checks, paths, log);
             MainWindow = window;
             window.Show();
         }
@@ -73,6 +78,23 @@ namespace MadoCast
             _settings = vm.Result;
             log("Settings", "設定を保存した");
             main.OnSettingsSaved();
+        }
+
+        /// <summary>S-03 をモーダルで開く。点検は今の受信の様子（受信中か、自分の uxplay.exe の PID）で行う。</summary>
+        private void OpenDiagnostics(Window owner, ReceiverController controller, IReadOnlyList<IDiagnosticCheck> checks,
+                                     EnginePaths paths, Action<string, string> log)
+        {
+            var runner = new DiagnosticsRunner(checks, null, t => log("Diagnostics", t));
+            var vm = new DiagnosticsViewModel(runner, () => new DiagnosticsContext
+            {
+                Paths = paths,
+                ReceiverName = _settings.ReceiverName,
+                EngineProcessId = controller.EngineProcessId,
+                IsReceiving = controller.State == ReceiverState.Listening || controller.State == ReceiverState.Connected
+                              || controller.State == ReceiverState.Recording,
+            }, () => DateTime.Now, VersionText(), Environment.OSVersion.Version.Build, paths.LogDirectory);
+            vm.LogFolderRequested += (s, a) => OpenFolder(paths.LogDirectory, log);
+            new DiagnosticsWindow(vm, t => log("UI", t)) { Owner = owner }.ShowDialog();
         }
 
         private static void OpenFolder(string folder, Action<string, string> log)

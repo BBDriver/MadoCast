@@ -107,6 +107,12 @@ namespace MadoCast.Engine
         /// <summary>エラー状態のときのメッセージ。</summary>
         public ReceiverMessageId? LastError { get; private set; }
 
+        /// <summary>今動いている uxplay.exe の PID（接続診断の D-06 で「自分の uxplay.exe」を見分ける）。動いていなければ null。</summary>
+        public int? EngineProcessId
+        {
+            get { return _engine != null && !_engine.HasExited ? _engine.ProcessId : (int?)null; }
+        }
+
         /// <summary>今動いている uxplay.exe の出力方式（ログ・診断用）。</summary>
         public VideoSink CurrentSink
         {
