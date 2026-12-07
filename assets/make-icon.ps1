@@ -123,4 +123,58 @@ $preview = Join-Path $here 'preview'
 New-Item -ItemType Directory -Force $preview | Out-Null
 foreach ($img in $images) { [System.IO.File]::WriteAllBytes((Join-Path $preview "icon-$($img.Size).png"), $img.Png) }
 
-Write-Host "assets\icon.svg, assets\icon-small.svg, assets\MadoCast.ico を書き出しました"
+# ------------------------------------------------------------ インストーラーの画像（内部設計 10 章「見た目」）
+# 左のバナー: 藍の地にアイコンと名前。右上の小さい画像: 白地にアイコン。
+# Inno Setup の大きさ（100% 164x314・55x55）と、高 DPI 用の 2 倍を 24 ビットの BMP で書き出す
+
+function Write-Bmp($visual, [int]$w, [int]$h, $path) {
+    $bmp = New-Object System.Windows.Media.Imaging.RenderTargetBitmap $w, $h, 96, 96, ([System.Windows.Media.PixelFormats]::Pbgra32)
+    $bmp.Render($visual)
+    $bgr = New-Object System.Windows.Media.Imaging.FormatConvertedBitmap $bmp, ([System.Windows.Media.PixelFormats]::Bgr24), $null, 0
+    $enc = New-Object System.Windows.Media.Imaging.BmpBitmapEncoder
+    $enc.Frames.Add([System.Windows.Media.Imaging.BitmapFrame]::Create($bgr))
+    $fs = [System.IO.File]::Create($path)
+    try { $enc.Save($fs) } finally { $fs.Dispose() }
+}
+
+function Draw-Icon($dc, [double]$x, [double]$y, [double]$px) {
+    $dc.PushTransform((New-Object System.Windows.Media.TranslateTransform $x, $y))
+    $dc.PushTransform((New-Object System.Windows.Media.ScaleTransform ($px / $large.Size), ($px / $large.Size)))
+    Draw-RoundRect $dc $large.Tile $tile $tileEdge
+    Draw-RoundRect $dc $large.Frame $null $accent
+    $dc.DrawGeometry((New-Brush $accent), $null, (New-Polygon $large.M))
+    $dc.Pop(); $dc.Pop()
+}
+
+function Write-Banner([double]$k, $path) {
+    $w = [int](164 * $k); $h = [int](314 * $k)
+    $visual = New-Object System.Windows.Media.DrawingVisual
+    $dc = $visual.RenderOpen()
+    $dc.DrawRectangle((New-Brush $accent), $null, (New-Object System.Windows.Rect 0, 0, $w, $h))
+    $icon = 96 * $k
+    Draw-Icon $dc (($w - $icon) / 2) (78 * $k) $icon
+    $face = New-Object System.Windows.Media.Typeface 'Segoe UI Semibold'
+    $text = New-Object System.Windows.Media.FormattedText 'MadoCast', ([Globalization.CultureInfo]::InvariantCulture), ([System.Windows.FlowDirection]::LeftToRight), $face, (24 * $k), (New-Brush '#FFFFFF')
+    $dc.DrawText($text, (New-Object System.Windows.Point (($w - $text.Width) / 2), (194 * $k)))
+    $dc.Close()
+    Write-Bmp $visual $w $h $path
+}
+
+function Write-Small([double]$k, $path) {
+    $s = [int](55 * $k)
+    $visual = New-Object System.Windows.Media.DrawingVisual
+    $dc = $visual.RenderOpen()
+    $dc.DrawRectangle((New-Brush '#FFFFFF'), $null, (New-Object System.Windows.Rect 0, 0, $s, $s))
+    Draw-Icon $dc (3 * $k) (3 * $k) (49 * $k)
+    $dc.Close()
+    Write-Bmp $visual $s $s $path
+}
+
+$installer = Join-Path $here 'installer'
+New-Item -ItemType Directory -Force $installer | Out-Null
+Write-Banner 1 (Join-Path $installer 'wizard-100.bmp')
+Write-Banner 2 (Join-Path $installer 'wizard-200.bmp')
+Write-Small 1 (Join-Path $installer 'wizard-small-100.bmp')
+Write-Small 2 (Join-Path $installer 'wizard-small-200.bmp')
+
+Write-Host "assets\icon.svg, assets\icon-small.svg, assets\MadoCast.ico, assets\installer\*.bmp を書き出しました"

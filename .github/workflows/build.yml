@@ -1,5 +1,5 @@
-# 製品用のビルド（内部設計 9 章）。push・PR ごとに受信エンジンと MadoCast.exe を作り、単体テストを流す
-# 手順 8（インストーラーと zip、Releases への公開）はフェーズ 2-5 で installer/ と release.yml を作るときに足す
+# 製品用のビルド（内部設計 9 章）。push・PR ごとに受信エンジンと MadoCast.exe を作り、単体テストを流し、
+# インストーラーと zip 版まで作る（手順 8）。Releases への公開は release.yml がこのワークフローを呼んで行う
 name: build
 
 on:
@@ -7,6 +7,11 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+  workflow_call:
+    outputs:
+      version:
+        description: MadoCast の版数（csproj の Version）
+        value: ${{ jobs.build.outputs.version }}
 
 concurrency:
   group: build-${{ github.ref }}
@@ -15,6 +20,8 @@ concurrency:
 jobs:
   build:
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.package.outputs.version }}
     defaults:
       run:
         shell: msys2 {0}
@@ -70,6 +77,21 @@ jobs:
       - name: Record MSYS2 package versions
         run: pacman -Q > dist/msys2-packages.txt
 
+      # GPL-3.0: 同梱した MSYS2 パッケージの名前・版・ライセンスを配布物の THIRD-PARTY-NOTICES.md に書き足す（10 章「公開物」）
+      - name: Third-party notices
+        run: |
+          {
+            cat THIRD-PARTY-NOTICES.md
+            echo
+            echo "## このビルドに同梱したもの"
+            echo
+            echo "- UxPlay: コミット $(tr -d '\r\n ' < engine/uxplay.version)"
+            echo "- MSYS2 UCRT64 のパッケージ:"
+            echo
+            bash engine/list-packages.sh engine/runtime-files.txt
+          } > dist/MadoCast/THIRD-PARTY-NOTICES.md
+          tail -n 20 dist/MadoCast/THIRD-PARTY-NOTICES.md
+
       # 手順 6: MadoCast.exe のビルドと単体テスト
       - uses: actions/setup-dotnet@v4
         with:
@@ -102,7 +124,7 @@ jobs:
         shell: pwsh
         run: |
           dotnet build src/MadoCast/MadoCast.csproj -c Release --nologo -o build-app
-          Copy-Item build-app/MadoCast.exe, build-app/MadoCast.exe.config dist/MadoCast/
+          Copy-Item build-app/MadoCast.exe, build-app/MadoCast.exe.config, LICENSE dist/MadoCast/
 
       # 手順 7: engine の残りのファイル、manifest.json（D-07 用）、容量の検査
       - name: Finish engine and check size
@@ -131,6 +153,31 @@ jobs:
           if ($total -gt 300MB) { Write-Host "::error::上限 300MB を超えました（$mb MB）"; exit 1 }
           if ($total -gt 200MB) { Write-Host "::warning::目標 200MB を超えました（$mb MB）" }
 
+      # 手順 8: Inno Setup でインストーラー、Compress-Archive で zip 版（10 章）
+      - name: Package installer and zip
+        id: package
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = ([xml](Get-Content src/MadoCast/MadoCast.csproj -Raw)).Project.PropertyGroup.Version | Where-Object { $_ } | Select-Object -First 1
+          if (-not $version) { Write-Host "::error::csproj に Version がありません"; exit 1 }
+          "version=$version" | Out-File $env:GITHUB_OUTPUT -Append -Encoding utf8
+
+          $iscc = Join-Path ${env:ProgramFiles(x86)} 'Inno Setup 6\ISCC.exe'
+          if (-not (Test-Path $iscc)) {
+            choco install innosetup -y --no-progress | Out-Host
+          }
+          & $iscc /Qp "/DAppVersion=$version" "/DSourceDir=$((Resolve-Path dist/MadoCast).Path)" installer/MadoCast.iss
+          if ($LASTEXITCODE -ne 0) { Write-Host "::error::インストーラーを作れませんでした"; exit 1 }
+
+          Compress-Archive -Path dist/MadoCast -DestinationPath "dist/MadoCast-$version.zip" -CompressionLevel Optimal
+
+          $setup = Get-Item "dist/MadoCast-Setup-$version.exe"
+          $zip = Get-Item "dist/MadoCast-$version.zip"
+          $msg = "インストーラー $([math]::Round($setup.Length / 1MB, 1)) MB、zip $([math]::Round($zip.Length / 1MB, 1)) MB（ダウンロードの大きさ）"
+          Write-Host $msg
+          "`n$msg" | Out-File $env:GITHUB_STEP_SUMMARY -Append -Encoding utf8
+
       - uses: actions/upload-artifact@v4
         with:
           name: madocast-dist
@@ -138,6 +185,15 @@ jobs:
             dist/MadoCast
             dist/msys2-packages.txt
           retention-days: 14
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: madocast-release
+          path: |
+            dist/MadoCast-Setup-*.exe
+            dist/MadoCast-*.zip
+          retention-days: 14
+          if-no-files-found: error
 
       - uses: actions/upload-artifact@v4
         if: always()

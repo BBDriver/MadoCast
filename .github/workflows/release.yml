@@ -1,0 +1,56 @@
+# 公開（内部設計 10 章「公開物」）。v* のタグを打つと build.yml でインストーラーと zip 版を作り、
+# GitHub Releases に「下書き」で載せる。中身と説明文を確かめてから、GitHub の画面で「Publish release」を押して公開する
+name: release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    uses: ./.github/workflows/build.yml
+
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: madocast-release
+          path: release
+
+      # タグ（v1.0.0）と csproj の版数（1.0.0）が違えば止める（ファイル名と画面の版数を合わせるため）
+      - name: Check version
+        env:
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          if [ "v$VERSION" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::タグ $GITHUB_REF_NAME と csproj の版数 $VERSION が違います"
+            exit 1
+          fi
+          ls -l release
+
+      - name: Create draft release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.build.outputs.version }}
+        run: |
+          cat > notes.md <<EOF
+          iPhone の画面を Windows 11 に映すアプリ MadoCast ${VERSION} です。
+
+          - \`MadoCast-Setup-${VERSION}.exe\`: インストーラー版（ふつうはこちら）
+          - \`MadoCast-${VERSION}.zip\`: zip 版（インストールしたくない人向け）
+
+          入れ方と使い方は [README](https://github.com/${GITHUB_REPOSITORY}/blob/${GITHUB_REF_NAME}/README.md) を見てください。
+          EOF
+          gh release create "$GITHUB_REF_NAME" release/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "MadoCast ${VERSION}" \
+            --notes-file notes.md \
+            --draft \
+            --verify-tag

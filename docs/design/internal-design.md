@@ -376,6 +376,7 @@ UDP 5353 は UxPlay 1.74 内蔵の mDNS が受信名を公開するために使�
 
 - `MadoCast-Setup-1.0.0.exe`、`MadoCast-1.0.0.zip`
 - GPL-3.0 に合わせ、リポジトリ全体（MadoCast のソース、UxPlay のコミット番号とパッチ）を公開し、`THIRD-PARTY-NOTICES.md` に同梱した MSYS2 パッケージの名前と版を一覧で載せる
+- （2026-12-07 製造で追記）release.yml は Releases に「下書き」で載せ、中身を確かめてから人が公開する（公開は取り消しにくいため）。タグと csproj の版数が違えば止める。同梱パッケージの一覧は `engine/list-packages.sh` がビルドごとに `pacman -Qo` で調べ、配布物の `THIRD-PARTY-NOTICES.md` の末尾に書き足す
 
 ## 11. リポジトリ構成
 
