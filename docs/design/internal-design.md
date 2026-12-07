@@ -289,7 +289,7 @@ GitHub Actions の Windows 環境で UxPlay と MadoCast.exe をビルドし、�
 ### ワークフロー（.github/workflows/build.yml）
 
 1. `msys2/setup-msys2` で UCRT64 環境を用意し、`cmake`・`gcc`・`ninja`・`libplist`・`gstreamer`・`gst-plugins-base`・`gst-plugins-good`・`gst-plugins-bad`・`gst-libav` を入れる
-2. UxPlay を `engine/uxplay.version` に書いたコミットで取得し、`engine/patches/` のパッチを当てる（1.74 は「試験版」扱いのため、タグではなくコミットで固定する）
+2. UxPlay を `engine/uxplay.version` に書いたコミットで取得し、`engine/patches/` のパッチを当てる（1.74 は「試験版」扱いのため、タグではなくコミットで固定する）。（2026-12-07 テストで追加）`0001-mp4-aac-lc-audio.patch`: 録画（`-mp4`）の音声を受け取った AAC-ELD のまま書くと Windows の「メディア プレーヤー」で音が出ない（Media Foundation に AAC-ELD の復号が無い）ため、`avdec_aac ! audioconvert ! audiorate ! audioresample ! avenc_aac` で AAC-LC に変換して書く。あわせて、音声が映像より遅れて始まったときに UxPlay が無音を「生の PCM」のまま AAC の流れに入れていた処理を消し、無音は `audiorate` が復号後に作る（issues.md I-02）。このため実測一覧に `libgstaudiorate.dll` を足した
 3. `cmake -DCMAKE_BUILD_TYPE=Release -DNO_MARCH_NATIVE=ON ..` → `ninja` でビルド。Bonjour を使わない既定（内蔵 mDNS）のまま。（2026-12-07 テストで変更）`-DNO_MARCH_NATIVE=ON` を足した。UxPlay は既定で `lib/` を `-march=native` でビルドし、GitHub の CPU にある命令を持たない PC で uxplay.exe が「不正な命令」（0xC000001D）で落ちたため（issues.md I-01）。cmake の出力に「Not using -march=native」が無ければビルドを失敗させる
 4. `engine/runtime-files.txt`（実測一覧）に従い、`uxplay.exe`・DLL・GStreamer プラグイン・`gst-plugin-scanner.exe` を `dist/MadoCast/engine/` に複写する。一覧にあるのに見つからないファイルがあればビルドを失敗させる
 5. 複写したすべての exe と DLL のインポート表を `objdump -p` で読み、UCRT64 の DLL で一覧に漏れたものがあればビルドを失敗させる（一覧の書き忘れを防ぐ）。2026-12-07 に `ntldd -R` から変更: DLL を読み込んで調べる方式は PATH の状態で結果が変わるため、読み込まずに表を読む方式にした。4・5 は `engine/collect-engine.sh` が行う
@@ -399,7 +399,7 @@ MadoCast/
 ├─ MadoCast.sln
 ├─ engine/
 │  ├─ uxplay.version       # 使う UxPlay のコミット番号
-│  ├─ patches/             # UxPlay に当てるパッチ（検証の結果、今は無し）
+│  ├─ patches/             # UxPlay に当てるパッチ（録画の音声を AAC-LC にする 0001。9 章 手順 2）
 │  ├─ runtime-files.txt    # 実測した同梱ファイル一覧
 │  ├─ messages.json        # 出力の分類キーワード
 │  ├─ uxplayrc             # 空ファイル
@@ -440,6 +440,8 @@ A 案を採用した（2026-12-07）。外部設計書は次の 3 か所を A �
 - 5 章 S-01 の項目 6: 録画ボタンを「録画する」の切替えスイッチにし、停止中と受信待ちの間だけ押せる。録画中は「● 録画中 00:12:34」と経過時間を表示する
 - 4 章 状態遷移: 「接続中 → 録画中」の遷移をなくし、「受信待ち → 録画中」（録画するがオンで接続）にする
 - 8 章 M-W03: そのまま使う（録画中に停止・×を押したとき）
+
+録画の中身は H.264（または H.265）の映像と AAC-LC の音声（2026-12-07 テストで変更。受け取った AAC-ELD のままでは Windows で音が出ないため。9 章 手順 2、issues.md I-02）。
 
 どの案でも、録画ファイルは作業フォルダに `rec.<番号>.<形式>.mp4` で書かれるため、確定後に RecordingManager が `MadoCast_年月日_時分秒.mp4`（接続開始時刻）に付け替えて保存先へ移し、M-I01 を出す。
 

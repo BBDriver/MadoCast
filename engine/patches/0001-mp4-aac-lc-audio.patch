@@ -1,0 +1,50 @@
+diff --git a/renderers/mux_renderer.c b/renderers/mux_renderer.c
+index 82fcc02..00eae7e 100644
+--- a/renderers/mux_renderer.c
++++ b/renderers/mux_renderer.c
+@@ -128,7 +128,11 @@ void mux_renderer_start(void) {
+     if (!no_audio) {
+         g_string_append(launch, "appsrc name=audio_src format=time is-live=true ! queue ! ");
+         if (!audio_is_alac ) {
+-            g_string_append(launch, "aacparse ! queue ! ");
++            /* MadoCast: AAC-ELD as received cannot be played by Windows (Media Foundation has no
++             * AAC-ELD decoder), so decode it and re-encode as AAC-LC. audiorate fills the gap
++             * before the first audio packet (and any later gap) with real silence. */
++            g_string_append(launch, "avdec_aac ! audioconvert ! audiorate ! audioresample ! "
++                                    "avenc_aac ! aacparse ! queue ! ");
+         }
+         g_string_append(launch, "mux. ");
+     }
+@@ -254,29 +258,9 @@ void mux_renderer_push_audio(unsigned char *data, int data_len, uint64_t ntp_tim
+     }
+     if (!renderer || !renderer->pipeline || !renderer->audio_appsrc) return;
+ 
+-    if (!renderer->audio_started && renderer->first_video_time != GST_CLOCK_TIME_NONE) {
+-        renderer->audio_started = TRUE;
+-        renderer->first_audio_time = (GstClockTime)ntp_time;
+-        if (renderer->first_audio_time > renderer->first_video_time) {
+-            GstClockTime silence_duration = renderer->first_audio_time - renderer->first_video_time;
+-            guint64 num_samples = (silence_duration * 44100) / GST_SECOND;
+-            gsize silence_size = num_samples * 2 * 2;            
+-            GstBuffer *silence_buffer = gst_buffer_new_allocate(NULL, silence_size, NULL);
+-            if (silence_buffer) {
+-                GstMapInfo map;
+-                if (gst_buffer_map(silence_buffer, &map, GST_MAP_WRITE)) {
+-                    memset(map.data, 0, map.size);
+-                    gst_buffer_unmap(silence_buffer, &map);
+-                }
+-                GST_BUFFER_PTS(silence_buffer) = 0;
+-                GST_BUFFER_DTS(silence_buffer) = 0;
+-                GST_BUFFER_DURATION(silence_buffer) = silence_duration;
+-                gst_app_src_push_buffer(GST_APP_SRC(renderer->audio_appsrc), silence_buffer);
+-                logger_log(logger, LOGGER_DEBUG, "Inserted %.2f seconds of silence before audio", 
+-                          (double)silence_duration / GST_SECOND);
+-            }
+-        }
+-    }
++    /* MadoCast: the leading silence used to be pushed here as raw PCM into the compressed
++     * AAC stream, which wrote one broken audio sample several seconds long.
++     * audiorate in the pipeline now produces the silence after decoding. */
+ 
+     GstBuffer *buffer = gst_buffer_new_allocate(NULL, data_len, NULL);
+     if (!buffer) return;
