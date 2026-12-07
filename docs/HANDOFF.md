@@ -172,15 +172,15 @@
 
 ### 2-5. 配布
 
-- [ ] `installer/MadoCast.iss`（内部設計 10 章）
-  - 2026-12-07 作成。ローカルに Inno Setup が無いので、ビルドは build.yml（choco で入れる）で確かめる → **CI で通ったらチェック**
+- [x] `installer/MadoCast.iss`（内部設計 10 章）
+  - 2026-12-07 作成。ローカルに Inno Setup が無いので、ビルドは build.yml（choco で入れる）で確かめた（run 47735608104 で成功、成果物 madocast-release 約 120MB = インストーラー + zip）。動きはフェーズ 3 の A・H で確かめる
   - ページは 4 つ（ようこそ・ライセンス・インストール先・完了）。「デスクトップにアイコンを作る」は追加タスクのページを増やさないよう、インストール先のページに [Code] でチェックボックスを置いた。文言は外部設計 S-05 のとおり（[Messages]）
   - 完了画面の起動は `runasoriginaluser`（管理者のまま MadoCast を起動しない）。上書き時は `{app}\engine` を消してから入れる（前の版だけのファイルを残さない）
   - バナー画像は `assets/make-icon.ps1` が `assets/installer/*.bmp`（100%・200%）に書き出す。.ico と同じくビルドの入力なのでコミットする
 - [ ] zip 版、`.github/workflows/release.yml`（`v*` タグで Releases に公開）
-  - 2026-12-07 作成。build.yml の手順 8 でインストーラーと zip を作り、成果物 `madocast-release` に置く。release.yml は build.yml を呼び、タグと版数を確かめて Releases に**下書き**で載せる（内部設計 10 章に追記）→ **CI で通ったらチェック**。タグを打つのはテスト（フェーズ 3）のあと、ユーザーに確認してから
-- [ ] `LICENSE`（GPL-3.0）、`THIRD-PARTY-NOTICES.md`、友達向けの `README.md`
-  - 2026-12-07 作成。LICENSE は gnu.org の本文そのまま。THIRD-PARTY-NOTICES.md はリポジトリには概要を置き、同梱した MSYS2 パッケージの名前・版・ライセンスはビルドごとに `engine/list-packages.sh` が配布物の方に書き足す → **CI の出力を見てからチェック**
+  - 2026-12-07 作成。build.yml の手順 8 でインストーラーと zip を作り、成果物 `madocast-release` に置く。release.yml は build.yml を呼び、タグと版数を確かめて Releases に**下書き**で載せる（内部設計 10 章に追記）。zip 版は CI で作れた。release.yml はタグを打つまで動かないので未確認 → **初めてタグを打ったときにチェック**。タグを打つのはテスト（フェーズ 3）のあと、ユーザーに確認してから
+- [x] `LICENSE`（GPL-3.0）、`THIRD-PARTY-NOTICES.md`、友達向けの `README.md`
+  - 2026-12-07 作成。LICENSE は gnu.org の本文そのまま。THIRD-PARTY-NOTICES.md はリポジトリには概要を置き、同梱した MSYS2 パッケージの名前・版・ライセンスはビルドごとに `engine/list-packages.sh` が配布物の方に書き足す。CI の手順は成功したが、ログはサインインしないと読めないため、表の中身はシステムテスト A-07b で確かめる
   - README は友達向け（入れ方 2 通り、SmartScreen、使い方、録画、つながらないとき、消し方、他アカウントの AppData が残る制限）と、末尾に開発する人向けの短い節
 
 ### 単体テストの記録
