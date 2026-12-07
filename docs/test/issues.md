@@ -18,8 +18,16 @@
 
 | 番号 | テスト | 起きたこと | 状況 |
 | --- | --- | --- | --- |
-| （まだ無し） | | | |
+| I-01 | B-01（友達） | 「開始」で uxplay.exe が約 5 秒後に終了コード -1073741795 で落ち、M-E04 | 直した・再テスト待ち |
 
 ## 詳細
 
-（不具合ごとに「### I-01 …」の見出しで書く）
+### I-01 友達の PC で uxplay.exe が「不正な命令」で落ちる
+
+- **テスト**: B-01（友達の PC、2026-12-07）。自分の PC（Core i7-9700K）では起きない
+- **起きたこと**: 「▶ 開始」→ 準備中のまま約 5 秒で uxplay.exe が終了し、エラー（M-E04）。開始し直しても同じ
+- **証拠**: ログ。`using system MAC address ...` の行の直後に `異常終了 コード=-1073741795`
+- **原因**: 終了コード -1073741795 は 0xC000001D（STATUS_ILLEGAL_INSTRUCTION: CPU が知らない命令を実行した）。UxPlay の `lib/CMakeLists.txt` は、`NO_MARCH_NATIVE` を指定しないと `-O3 -march=native` でビルドする。`-march=native` は「ビルドした PC の CPU の命令を全部使う」指定なので、build.yml で作った uxplay.exe は GitHub Actions の CPU 向けになり、その命令の一部を持たない友達の CPU で落ちた。落ちた場所（MAC アドレスの表示の直後）は、`lib/` の暗号まわり（鍵の生成）が動き出すところと合う
+  - 確証のために、友達の PC の CPU 名と、イベント ビューアー（Windows ログ → Application、ソース「Application Error」）の「障害が発生しているモジュール」を見られるとよい。uxplay.exe と出れば確定
+- **直し方**: build.yml の UxPlay のビルドに `-DNO_MARCH_NATIVE=ON` を足し、cmake が「Not using -march=native」を出さなければビルドを失敗させる。内部設計 9 章 手順 3 を更新。検証用の spike-engine.yml も同じにした
+- **確認**: 新しい build の `madocast-release` で、友達の PC の B-01 から流し直す

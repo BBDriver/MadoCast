@@ -62,11 +62,17 @@ jobs:
           done
 
       # 手順 3: Bonjour を使わない既定（内蔵 mDNS）のままビルド
+      # NO_MARCH_NATIVE=ON: UxPlay は既定で -march=native（ビルドした PC の CPU 専用の命令）を使う。
+      # そのままだと GitHub の CPU にある命令を持たない PC で uxplay.exe が落ちる（issues.md I-01、0xC000001D）
       - name: Build UxPlay
         run: |
           mkdir -p uxplay-src/build
           cd uxplay-src/build
-          cmake -G Ninja -DCMAKE_BUILD_TYPE=Release ..
+          cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DNO_MARCH_NATIVE=ON .. | tee cmake.log
+          if ! grep -q "Not using -march=native" cmake.log; then
+            echo "::error::-march=native が外れていません（配布先の CPU で落ちる）"
+            exit 1
+          fi
           ninja
           ./uxplay.exe -v || true
 

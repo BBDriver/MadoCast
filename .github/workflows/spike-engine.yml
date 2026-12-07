@@ -49,7 +49,7 @@ jobs:
         run: |
           mkdir -p uxplay-src/build
           cd uxplay-src/build
-          cmake -G Ninja -DCMAKE_BUILD_TYPE=Release ..
+          cmake -G Ninja -DCMAKE_BUILD_TYPE=Release -DNO_MARCH_NATIVE=ON ..
           ninja
           ./uxplay.exe -v || true
 

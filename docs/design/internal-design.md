@@ -290,7 +290,7 @@ GitHub Actions の Windows 環境で UxPlay と MadoCast.exe をビルドし、�
 
 1. `msys2/setup-msys2` で UCRT64 環境を用意し、`cmake`・`gcc`・`ninja`・`libplist`・`gstreamer`・`gst-plugins-base`・`gst-plugins-good`・`gst-plugins-bad`・`gst-libav` を入れる
 2. UxPlay を `engine/uxplay.version` に書いたコミットで取得し、`engine/patches/` のパッチを当てる（1.74 は「試験版」扱いのため、タグではなくコミットで固定する）
-3. `cmake -DCMAKE_BUILD_TYPE=Release ..` → `ninja` でビルド。Bonjour を使わない既定（内蔵 mDNS）のまま
+3. `cmake -DCMAKE_BUILD_TYPE=Release -DNO_MARCH_NATIVE=ON ..` → `ninja` でビルド。Bonjour を使わない既定（内蔵 mDNS）のまま。（2026-12-07 テストで変更）`-DNO_MARCH_NATIVE=ON` を足した。UxPlay は既定で `lib/` を `-march=native` でビルドし、GitHub の CPU にある命令を持たない PC で uxplay.exe が「不正な命令」（0xC000001D）で落ちたため（issues.md I-01）。cmake の出力に「Not using -march=native」が無ければビルドを失敗させる
 4. `engine/runtime-files.txt`（実測一覧）に従い、`uxplay.exe`・DLL・GStreamer プラグイン・`gst-plugin-scanner.exe` を `dist/MadoCast/engine/` に複写する。一覧にあるのに見つからないファイルがあればビルドを失敗させる
 5. 複写したすべての exe と DLL のインポート表を `objdump -p` で読み、UCRT64 の DLL で一覧に漏れたものがあればビルドを失敗させる（一覧の書き忘れを防ぐ）。2026-12-07 に `ntldd -R` から変更: DLL を読み込んで調べる方式は PATH の状態で結果が変わるため、読み込まずに表を読む方式にした。4・5 は `engine/collect-engine.sh` が行う
 6. `dotnet test` で単体テストを流し、`dotnet build` で MadoCast.exe をビルドする（SDK 形式の csproj と参照アセンブリのパッケージで、.NET SDK だけで net481 をビルドできる）
