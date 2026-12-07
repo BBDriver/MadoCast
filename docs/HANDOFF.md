@@ -202,9 +202,9 @@
   - 2026-12-07。55 項目（P-00 を含む）のうち OK 53、NG 2（D-03・D-04 の PIN。自分の PC と同じ）。B-01 は I-01、C-04（65 秒）は I-02 を直した版で OK
 - [x] 不具合は `docs/test/issues.md` に記録して直す
   - 2026-12-07。I-01（友達の PC で uxplay.exe が落ちる）と I-02（録画の音が出ない・長さが短い）を直して確認済み。I-03（PIN で映らない）は対応しない（両方の PC で同じ）。I-02 で初めて UxPlay へのパッチ（`engine/patches/0001`）を置いた
-- [ ] 配布（GitHub Releases、友達への案内文）
+- [x] 配布（GitHub Releases、友達への案内文）
   - 友達への案内文は別のエージェントが作る（2026-12-07 ユーザー指示）。こちらは GitHub で公開するもの（Releases、README、リポジトリの公開物）だけを受け持つ
-  - 2026-12-07 GitHub Releases に v1.0.0 を公開済み（https://github.com/BBDriver/MadoCast/releases/tag/v1.0.0）。インストーラー 49.0MB・zip 72.1MB（ダウンロードの大きさ）。GitHub 側の作業はこれで終わり。案内文ができたらこの項目をチェックする
+  - 2026-12-07 GitHub Releases に v1.0.0 を公開済み（https://github.com/BBDriver/MadoCast/releases/tag/v1.0.0）。インストーラー 49.0MB・zip 72.1MB（ダウンロードの大きさ）。GitHub 側の作業はこれで終わり。友達への案内はユーザーが通話で行う（2026-12-07）
 
 ---
 
